@@ -635,7 +635,8 @@
           <div style="flex:1;min-width:0">
             <div id="dash-producto-nombre" style="font-size:12px;font-weight:600;color:var(--white);white-space:nowrap;overflow:hidden;text-overflow:ellipsis"></div>
             <div style="font-size:11px;color:var(--text-dim);display:flex;align-items:center;gap:4px">Cant:
-              <input class="form-input" id="dash-cantidad" type="number" min="1" step="1" value="1" oninput="actualizarPrecioDashCatalogo()" style="width:48px;padding:2px 6px;font-size:11px">
+              <input class="form-input" id="dash-cantidad" type="number" min="1" step="1" value="1" oninput="actualizarTotalVenta('dash')" style="width:48px;padding:2px 6px;font-size:11px">
+              <label>Precio unitario ($) <input class="form-input" id="dash-unitario" type="number" step="0.01" min="0" style="width:95px" oninput="actualizarTotalVenta('dash')"></label>
             </div>
           </div>
           <button onclick="quitarProductoDash()" title="Quitar" style="background:none;border:none;color:var(--danger);cursor:pointer;font-size:14px;flex-shrink:0">✕</button>
@@ -653,7 +654,7 @@
 
         <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; margin-bottom:12px; padding:8px 14px; background:var(--dark-card2); border:1px solid var(--border); border-radius:8px">
           <span style="font-size:12px; color:var(--text-dim); text-transform:uppercase; letter-spacing:1px; font-weight:600; flex-shrink:0">Total Est.:</span>
-          <input id="dash-precio-preview" type="number" style="font-family:'Rajdhani',sans-serif; font-size:22px; font-weight:700; color:var(--success); background:none; border:none; text-align:right; width:100%; outline:none" placeholder="0">
+          <input id="dash-precio-preview" oninput="if (dashProductoSeleccionado) ajustarUnitarioVenta('dash', this.value)" type="number" style="font-family:'Rajdhani',sans-serif; font-size:22px; font-weight:700; color:var(--success); background:none; border:none; text-align:right; width:100%; outline:none" placeholder="0">
         </div>
         <button class="btn btn-primary" style="width:100%; justify-content:center; background:linear-gradient(135deg, #10b981, #34d399); color:black" onclick="saveQuickJob()">➕ Registrar Venta</button>
       </div>
@@ -1225,11 +1226,11 @@
       </div>
       <div class="form-group">
         <label class="form-label">Margen %</label>
-        <input class="form-input" id="cat-margen" type="number" placeholder="Ej: 100" oninput="calcCatQuote()">
+        <input class="form-input" id="cat-margen" type="number" step="any" placeholder="Ej: 100" oninput="calcCatQuote('margen')">
       </div>
       <div class="form-group">
-        <label class="form-label">Cobrar ($ Fijo) <span style="font-size:10px;font-weight:400">(Opc)</span></label>
-        <input class="form-input" id="cat-precio-fijo" type="number" placeholder="Ej: 5000" oninput="calcCatQuote()">
+        <label class="form-label">Precio de venta ($) <span style="font-size:10px;font-weight:400">(Opc)</span></label>
+        <input class="form-input" id="cat-precio-fijo" type="number" step="0.01" placeholder="Ej: 5000" oninput="calcCatQuote()">
       </div>
     </div>
 
@@ -2055,17 +2056,10 @@ function seleccionarProductoDash(id) {
   document.getElementById('dash-producto-img').innerHTML = s.imagen ? `<img src="${s.imagen}" style="width:100%;height:100%;object-fit:cover">` : '📦';
   document.getElementById('dash-cantidad').value = 1;
 
-  actualizarPrecioDashCatalogo();
+  document.getElementById('dash-unitario').value = redondearPrecioVenta(precioVentaCatalogo(s));
+  actualizarTotalVenta('dash');
   document.getElementById('catalogo-picker-dash-modal')?.remove();
   toast('📚', 'Producto cargado — ajustá cantidad o precio si querés');
-}
-
-function actualizarPrecioDashCatalogo() {
-  if (!dashProductoSeleccionado) return;
-  const cantidad = Math.max(1, parseInt(document.getElementById('dash-cantidad').value) || 1);
-  const pv = precioVentaCatalogo(dashProductoSeleccionado);
-  quickQuoteValue = pv * cantidad;
-  document.getElementById('dash-precio-preview').value = Math.round(quickQuoteValue);
 }
 
 function quitarProductoDash() {
@@ -2087,7 +2081,8 @@ async function saveQuickJob() {
   const productoVendido = dashProductoSeleccionado;
 
   if (productoVendido) {
-    cantidad = Math.max(1, parseInt(document.getElementById('dash-cantidad').value) || 1);
+    cantidad = cantidadVenta('dash');
+    if (!cantidad) { toast('', 'Ingresá una cantidad entera mayor a cero'); return; }
     stl = (productoVendido.item ? '#' + productoVendido.item + ' ' : '') + productoVendido.nombre + (cantidad > 1 ? ` (x${cantidad})` : '');
     gramos = (parseFloat(productoVendido.gramos) || 0) * cantidad;
     horas = (parseFloat(productoVendido.horas) || 0) * cantidad;
@@ -2766,7 +2761,7 @@ function abrirVentaDirectaModal() {
         </div>
         <div class="form-group">
           <label class="form-label">Cant.</label>
-          <input class="form-input" id="vd-cantidad" type="number" min="1" step="1" value="1" oninput="actualizarPrecioVentaDirecta()">
+          <input class="form-input" id="vd-cantidad" type="number" min="1" step="1" value="1" oninput="actualizarTotalVenta('vd')">
         </div>
       </div>
 
@@ -2777,8 +2772,12 @@ function abrirVentaDirectaModal() {
 
       <div class="form-row" style="margin-bottom:12px">
         <div class="form-group">
+          <label class="form-label" for="vd-unitario">Precio unitario ($)</label>
+          <input class="form-input" id="vd-unitario" type="number" min="0" step="0.01" oninput="actualizarTotalVenta('vd')">
+        </div>
+        <div class="form-group">
           <label class="form-label">Monto Total ($)</label>
-          <input class="form-input" id="vd-precio" type="number" placeholder="Ej: 15000">
+          <input class="form-input" id="vd-precio" oninput="ajustarUnitarioVenta('vd', this.value)" type="number" placeholder="Ej: 15000">
         </div>
         <div class="form-group">
           <label class="form-label">Adelanto / Seña ($)</label>
@@ -2813,23 +2812,38 @@ function venderItemCatalogo(id) {
   if (cli) cli.focus();
 }
 
+function redondearPrecioVenta(valor) { return Math.round(valor * 100) / 100; }
+
 function seleccionarItemVentaDirecta() {
   const id = document.getElementById('vd-item').value;
   const s = bibliotecaSTL.find(x => x.id === id);
-  if (!s) return;
-  document.getElementById('vd-desc').value = (s.item ? '#' + s.item + ' ' : '') + s.nombre;
+  document.getElementById('vd-unitario').value = s ? redondearPrecioVenta(precioVentaCatalogo(s)) : '';
   document.getElementById('vd-cantidad').value = 1;
-  const pv = precioVentaCatalogo(s);
-  if (pv > 0) document.getElementById('vd-precio').value = Math.round(pv);
+  document.getElementById('vd-desc').value = s ? (s.item ? '#' + s.item + ' ' : '') + s.nombre : '';
+  actualizarTotalVenta('vd');
+  if (!s) return;
   toast('📚', 'Ítem cargado — podés ajustar cantidad y precio si querés');
 }
 
-function actualizarPrecioVentaDirecta() {
-  const s = bibliotecaSTL.find(x => x.id === document.getElementById('vd-item')?.value);
-  if (!s) return; // venta libre: la cantidad no recalcula nada, el precio se escribe a mano
-  const cantidad = Math.max(1, parseInt(document.getElementById('vd-cantidad').value) || 1);
-  const pv = precioVentaCatalogo(s);
-  if (pv > 0) document.getElementById('vd-precio').value = Math.round(pv * cantidad);
+function cantidadVenta(prefijo) {
+  const cantidad = Number(document.getElementById(prefijo + '-cantidad').value);
+  return Number.isSafeInteger(cantidad) && cantidad > 0 ? cantidad : 0;
+}
+
+function actualizarTotalVenta(prefijo) {
+  const cantidad = cantidadVenta(prefijo);
+  const unitario = document.getElementById(prefijo + '-unitario').value;
+  const campoTotal = prefijo === 'dash' ? 'dash-precio-preview' : 'vd-precio';
+  document.getElementById(campoTotal).value = cantidad && unitario !== ''
+    ? redondearPrecioVenta(Number(unitario) * cantidad)
+    : '';
+}
+
+function ajustarUnitarioVenta(prefijo, total) {
+  const cantidad = cantidadVenta(prefijo);
+  document.getElementById(prefijo + '-unitario').value = cantidad && total !== ''
+    ? redondearPrecioVenta(Number(total) / cantidad)
+    : '';
 }
 
 function guardarVentaDirecta() {
@@ -2839,7 +2853,8 @@ function guardarVentaDirecta() {
   const precio = parseFloat(document.getElementById('vd-precio').value) || 0;
   const adelanto = parseFloat(document.getElementById('vd-adelanto').value) || 0;
   const itemSel = bibliotecaSTL.find(x => x.id === document.getElementById('vd-item')?.value);
-  const cantidad = Math.max(1, parseInt(document.getElementById('vd-cantidad')?.value) || 1);
+  const cantidad = cantidadVenta('vd');
+    if (!cantidad) { toast('', 'Ingresá una cantidad entera mayor a cero'); return; }
 
   if (!cliente || !desc || !precio) { toast('⚠️', 'Completá cliente, detalle y precio total'); return; }
 
@@ -3414,7 +3429,9 @@ function precioVentaCatalogo(s) {
   return costoBase * (1 + margen / 100);
 }
 
-function calcCatQuote() {
+function calcCatQuote(origen) {
+  const precioInput = document.getElementById('cat-precio-fijo');
+  if (origen === 'margen') precioInput.value = '';
   const materialId = document.getElementById('cat-material').value;
   const gramos = parseFloat(document.getElementById('cat-gramos').value) || 0;
   const horas = parseFloat(document.getElementById('cat-horas').value) || 0;
@@ -3439,18 +3456,15 @@ function calcCatQuote() {
   if (precioFijo > 0) {
     total = precioFijo;
     ganancia = precioFijo - costoBase;
-    // El margen % se adapta al precio fijo: así ves qué porcentaje le estás ganando
-    if (costoBase > 0) {
-      const mInput = document.getElementById('cat-margen');
-      if (mInput && document.activeElement !== mInput) {
-        mInput.value = Math.round((ganancia / costoBase) * 100);
-      }
-    }
+    document.getElementById('cat-margen').value = costoBase > 0
+      ? Number((ganancia / costoBase * 100).toFixed(2))
+      : '';
   } else {
     ganancia = (costoBase * margen) / 100;
     total = costoBase + ganancia;
   }
   
+  precioInput.placeholder = String(redondearPrecioVenta(total));
   const elFil = document.getElementById('cat-desglose-filamento');
   const elMaq = document.getElementById('cat-desglose-maq');
   const elConsRow = document.getElementById('cat-desglose-cons-row');
