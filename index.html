@@ -502,6 +502,18 @@
   }
   .custom-dropdown-item:hover { background: rgba(26,159,212,0.1); }
   .custom-dropdown-item:last-child { border-bottom: none; }
+
+  .fin-card { margin-bottom: 18px; }
+  .fin-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(155px, 1fr)); gap: 12px; }
+  .fin-grid label, .fin-controls label { display: grid; gap: 5px; font-size: 13px; }
+  .fin-controls { display: flex; flex-wrap: wrap; align-items: end; gap: 10px; margin: 12px 0; }
+  .fin-total { background: var(--dark-card2); padding: 12px; border: 1px solid var(--border); border-radius: 8px; }
+  .fin-total strong { display: block; color: var(--white); font-size: 19px; margin-top: 6px; }
+  .fin-note { font-size: 13px; margin: 10px 0; }
+  .fin-note:empty { display: none; }
+  .fin-table { overflow-x: auto; }
+  .fin-table th, .fin-table td { padding: 9px; vertical-align: middle; }
+  .fin-table a { color: var(--blue-bright); }
 </style>
 </head>
 <body>
@@ -554,6 +566,9 @@
     </button>
     <button class="nav-btn" onclick="showSection('promos')">
       <span class="icon">🎁</span> Extras
+    </button>
+    <button class="nav-btn" onclick="showSection('finanzas')">
+      <span class="icon">💵</span> Finanzas
     </button>
     <button class="nav-btn" onclick="showSection('config')">
       <span class="icon">✦</span> Config
@@ -1274,6 +1289,53 @@
 </section>
 
 <!-- ──────────── CONFIG ──────────── -->
+<section id="sec-finanzas" class="section">
+  <h1 class="page-title">Ingresos y egresos</h1>
+  <div class="card fin-card">
+    <div class="fin-controls">
+      <label>Mes del balance <input id="fin-mes" class="form-input" type="month" onchange="renderFinanzas()"></label>
+      <button class="btn btn-secondary btn-sm" type="button" onclick="cargarFinanzas()">Actualizar</button>
+    </div>
+    <div class="fin-grid" id="fin-balance"></div>
+    <p id="fin-fechas" class="fin-note"></p>
+    <h2 class="card-title" style="margin-top:14px">Distribución de egresos</h2>
+    <div id="fin-distribucion"></div>
+    <p id="fin-estado" class="fin-note" role="status"></p>
+  </div>
+  <div class="card fin-card">
+    <h2 class="card-title">Registrar egreso</h2>
+    <form id="fin-form" onsubmit="guardarEgreso(event)">
+      <div class="fin-grid">
+        <label>Fecha de pago <input name="fecha" class="form-input" type="date" required></label>
+        <label>Categoría <select name="categoria" class="form-select" required></select></label>
+        <label>Importe ($) <input name="importe" class="form-input" type="number" min="0.01" step="0.01" required></label>
+        <label>Proveedor <input name="proveedor" class="form-input" maxlength="160" required></label>
+        <label>Medio de pago <select name="medio" class="form-select" required></select></label>
+        <label>Comprobante (opcional) <input name="comprobante" class="form-input" maxlength="500" placeholder="Número o enlace"></label>
+      </div>
+      <div class="fin-controls">
+        <button class="btn btn-primary" type="submit" id="fin-guardar">Guardar egreso</button>
+        <button class="btn btn-secondary" id="fin-cancelar" type="button" onclick="reiniciarEgreso()" hidden>Cancelar edición</button>
+      </div>
+    </form>
+  </div>
+  <div class="card fin-card">
+    <h2 class="card-title">Egresos del mes</h2>
+    <div class="fin-grid">
+      <label>Categoría <select id="fin-categoria" class="form-select" onchange="renderFinanzas()"></select></label>
+      <label>Medio de pago <select id="fin-medio" class="form-select" onchange="renderFinanzas()"></select></label>
+      <label>Proveedor <input id="fin-proveedor" class="form-input" type="search" oninput="renderFinanzas()"></label>
+    </div>
+    <p id="fin-subtotal" class="fin-note"></p>
+    <div class="fin-table"><table><thead><tr><th>Fecha</th><th>Categoría</th><th>Proveedor</th><th>Medio</th><th>Importe</th><th>Comprobante</th><th>Acciones</th></tr></thead><tbody id="fin-egresos"></tbody></table></div>
+  </div>
+  <div class="card fin-card">
+    <h2 class="card-title">Rentabilidad por producto vendido en el mes</h2>
+    <p class="fin-note">El margen resta el costo de producción registrado en cada venta. Podés completar costos faltantes desde Editar trabajo.</p>
+    <div class="fin-table"><table><thead><tr><th>Producto</th><th>Facturado</th><th>Costo registrado</th><th>Margen de ventas con costo</th><th>Ventas sin costo</th></tr></thead><tbody id="fin-productos"></tbody></table></div>
+  </div>
+</section>
+
 <section id="sec-config" class="section">
   <div class="page-title">Configuración <span class="badge">SISTEMA</span></div>
 
@@ -1416,6 +1478,7 @@ function guardarCacheLocal() {
   try {
     localStorage.setItem('zd3d_cache', JSON.stringify({
       jobs: allJobs,
+      egresos,
       filamentos: bibliotecaFilamentos,
       consumibles: bibliotecaConsumibles,
       promos: bibliotecaPromos,
@@ -1429,6 +1492,7 @@ function cargarCacheLocal() {
   try {
     const c = JSON.parse(localStorage.getItem('zd3d_cache') || 'null');
     if (!c) return false;
+    egresos               = c.egresos || [];
     allJobs               = c.jobs        || [];
     bibliotecaFilamentos  = c.filamentos  || [];
     bibliotecaConsumibles = c.consumibles || [];
@@ -1637,6 +1701,7 @@ function showSection(name) {
   if (name === 'trabajos') loadJobs();
   if (name === 'maquinas') renderMachinesGrid();
   if (name === 'dashboard') updateDashboard();
+  if (name === 'finanzas') cargarFinanzas();
   if (name === 'catalogo') {
     if (!editingCatalogoId && !document.getElementById('cat-item').value) {
       document.getElementById('cat-item').value = getNextCatalogoItem();
@@ -1798,23 +1863,282 @@ function renderGrafico() {
   }
 }
 
+const categoriasEgresos = ['Filamento', 'Insumos y accesorios', 'Repuestos y mantenimiento', 'Impresoras', 'Electricidad', 'Embalaje y envíos', 'Publicidad', 'Otros'];
+const mediosEgresos = ['Efectivo', 'Transferencia', 'Mercado Pago', 'Débito', 'Crédito', 'Otro'];
+let egresos = [];
+let egresoEditado = '';
+let egresoNuevo = '';
+let finOcupado = false;
+const finElemento = id => document.getElementById('fin-' + id);
+const monedaFin = new Intl.NumberFormat('es-AR', {style: 'currency', currency: 'ARS'});
+const centavos = value => Math.round((Number(value) || 0) * 100);
+const dineroFin = value => monedaFin.format(value / 100);
+
+function diaFin(fecha) {
+  const texto = String(fecha || '');
+  if (/^\d{4}-\d{2}-\d{2}$/.test(texto)) return texto;
+  const partes = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(texto);
+  return partes ? partes[3] + '-' + partes[2].padStart(2, '0') + '-' + partes[1].padStart(2, '0') : '';
+}
+
+function hoyFin() {
+  const partes = new Intl.DateTimeFormat('en-US', {timeZone: 'America/Argentina/Buenos_Aires',
+    year: 'numeric', month: '2-digit', day: '2-digit'}).formatToParts(new Date());
+  const fecha = Object.fromEntries(partes.map(({type, value}) => [type, value]));
+  return [fecha.year, fecha.month, fecha.day].join('-');
+}
+
+function importesTrabajo(job) {
+  const venta = centavos(job.precio);
+  const anticipo = job.pago === 'Pagado' || job.pago === 'Señado'
+    ? Math.min(Math.max(venta, 0), Math.max(0, centavos(job.adelanto))) : 0;
+  const saldo = job.pago === 'Pagado' ? venta - anticipo : 0;
+  return {venta, anticipo, saldo, pendiente: venta - anticipo - saldo};
+}
+
+function balanceFinanzas(jobs, gastos, mes) {
+  const balance = {cobrado: 0, pagado: 0, pendiente: 0, estimados: 0};
+  for (const job of jobs) {
+    const {anticipo, saldo, pendiente} = importesTrabajo(job);
+    const diaVenta = diaFin(job.fecha);
+    const fechaAnticipo = diaFin(job.fechaAnticipo);
+    const fechaSaldo = diaFin(job.fechaSaldo);
+    const anticipoDelMes = (fechaAnticipo || diaVenta).startsWith(mes);
+    const saldoDelMes = (fechaSaldo || diaVenta).startsWith(mes);
+    if (anticipoDelMes) balance.cobrado += anticipo;
+    if (saldoDelMes) balance.cobrado += saldo;
+    if ((anticipo && anticipoDelMes && !fechaAnticipo) || (saldo && saldoDelMes && !fechaSaldo)) balance.estimados++;
+    if (diaVenta.startsWith(mes)) balance.pendiente += pendiente;
+  }
+  balance.pagado = gastos.filter(g => g.fecha.startsWith(mes)).reduce((total, g) => total + centavos(g.importe), 0);
+  return balance;
+}
+
+function rentabilidadFinanzas(jobs, mes) {
+  const productos = new Map();
+  for (const job of jobs) {
+    if (!diaFin(job.fecha).startsWith(mes)) continue;
+    const nombre = String(job.stl || 'Sin detalle').replace(/\s+\(x\d+\)$/i, '').trim();
+    const producto = productos.get(nombre) || {nombre, facturado: 0, costo: 0, margen: 0, sinCosto: 0, conCosto: 0};
+    const venta = centavos(job.precio);
+    producto.facturado += venta;
+    if (job.costoProduccion == null || job.costoProduccion === '') {
+      producto.sinCosto++;
+    } else {
+      const costo = centavos(job.costoProduccion);
+      producto.costo += costo;
+      producto.margen += venta - costo;
+      producto.conCosto++;
+    }
+    productos.set(nombre, producto);
+  }
+  return [...productos.values()].sort((a, b) => b.facturado - a.facturado);
+}
+
+function iniciarFinanzas() {
+  if (finElemento('categoria').options.length) return;
+  finElemento('mes').value = hoyFin().slice(0, 7);
+  const opciones = lista => lista.map(value => '<option>' + esc(value) + '</option>').join('');
+  const campos = finElemento('form').elements;
+  campos.categoria.innerHTML = opciones(categoriasEgresos);
+  campos.medio.innerHTML = opciones(mediosEgresos);
+  finElemento('categoria').innerHTML = '<option value="">Todas</option>' + opciones(categoriasEgresos);
+  finElemento('medio').innerHTML = '<option value="">Todos</option>' + opciones(mediosEgresos);
+  reiniciarEgreso();
+}
+
+function renderFinanzas() {
+  const mes = finElemento('mes').value || hoyFin().slice(0, 7);
+  const balance = balanceFinanzas(allJobs, egresos, mes);
+  const tarjetas = [
+    ['Ingresos cobrados', balance.cobrado], ['Egresos pagados', balance.pagado],
+    ['Resultado de caja', balance.cobrado - balance.pagado], ['Pendiente de ventas del mes', balance.pendiente]
+  ];
+  finElemento('balance').innerHTML = tarjetas.map(([nombre, importe]) =>
+    '<div class="fin-total">' + nombre + '<strong>' + dineroFin(importe) + '</strong></div>').join('');
+  finElemento('fechas').textContent = balance.estimados
+    ? 'Cobros sin fecha registrada en ' + balance.estimados + ' venta(s). Se imputan a la fecha de venta, incluidos los anticipos ingresados al registrar una venta.'
+    : '';
+  const porCategoria = new Map();
+  for (const gasto of egresos.filter(g => g.fecha.startsWith(mes))) {
+    porCategoria.set(gasto.categoria, (porCategoria.get(gasto.categoria) || 0) + centavos(gasto.importe));
+  }
+  finElemento('distribucion').innerHTML = [...porCategoria].sort((a,b) => b[1] - a[1]).map(([nombre, importe]) =>
+    '<div style="margin:8px 0"><div style="display:flex;justify-content:space-between;gap:8px;font-size:13px">' +
+    esc(nombre) + ' <strong>' + dineroFin(importe) + '</strong></div><div style="height:6px;background:var(--border);border-radius:4px;margin-top:4px">' +
+    '<div style="height:100%;border-radius:4px;background:var(--blue-bright);width:' +
+    (balance.pagado ? Math.min(100, 100 * importe / balance.pagado) : 0) + '%"></div></div></div>').join('') ||
+    '<p class="fin-note">Sin egresos registrados en el mes.</p>';
+  const categoria = finElemento('categoria').value;
+  const medio = finElemento('medio').value;
+  const proveedor = finElemento('proveedor').value.trim().toLocaleLowerCase('es-AR');
+  const visibles = egresos.filter(g => g.fecha.startsWith(mes) && (!categoria || g.categoria === categoria) &&
+    (!medio || g.medio === medio) && String(g.proveedor).toLocaleLowerCase('es-AR').includes(proveedor))
+    .sort((a, b) => b.fecha.localeCompare(a.fecha));
+  finElemento('subtotal').textContent = visibles.length + ' egreso(s) · ' +
+    dineroFin(visibles.reduce((total, g) => total + centavos(g.importe), 0));
+  finElemento('egresos').innerHTML = visibles.map(g => {
+    const comprobante = String(g.comprobante || '');
+    const referencia = /^https?:\/\/\S+$/i.test(comprobante)
+      ? '<a href="' + esc(comprobante) + '" target="_blank" rel="noopener noreferrer">Abrir</a>'
+      : esc(comprobante || '—');
+    return '<tr><td>' + esc(g.fecha.split('-').reverse().join('/')) + '</td><td>' + esc(g.categoria) +
+      '</td><td>' + esc(g.proveedor) + '</td><td>' + esc(g.medio) + '</td><td>' + dineroFin(centavos(g.importe)) +
+      '</td><td>' + referencia + '</td><td><button type="button" class="btn btn-secondary btn-sm" data-editar="' +
+      esc(g.id) + '">Editar</button> <button type="button" class="btn btn-secondary btn-sm" data-borrar="' +
+      esc(g.id) + '">Eliminar</button></td></tr>';
+  }).join('') || '<tr><td colspan="7">Sin egresos para estos filtros.</td></tr>';
+  finElemento('productos').innerHTML = rentabilidadFinanzas(allJobs, mes).map(p =>
+    '<tr><td>' + esc(p.nombre) + '</td><td>' + dineroFin(p.facturado) + '</td><td>' +
+    (p.conCosto ? dineroFin(p.costo) : '—') + '</td><td>' + (p.conCosto ? dineroFin(p.margen) : '—') +
+    '</td><td>' + p.sinCosto + '</td></tr>').join('') || '<tr><td colspan="5">Sin ventas en el mes.</td></tr>';
+}
+
+async function peticionFinanzas(payload) {
+  const response = await fetch(config.scriptUrl, {
+    method: 'POST', headers: {'Content-Type': 'text/plain'}, body: JSON.stringify(payload)
+  });
+  const data = await response.json();
+  if (!response.ok || data.status !== 'ok') throw Error(data.message || 'Error de sincronización');
+  return data;
+}
+
+async function cargarFinanzas() {
+  iniciarFinanzas();
+  renderFinanzas();
+  if (finOcupado) return;
+  if (!config.scriptUrl) {
+    finElemento('estado').textContent = 'Egresos guardados en este dispositivo.';
+    return;
+  }
+  finOcupado = true;
+  finElemento('estado').textContent = 'Actualizando ventas y egresos…';
+  try {
+    const data = await peticionFinanzas({action: 'getFinanzas'});
+    if (!Array.isArray(data.jobs)) throw Error('Error de sincronización');
+    allJobs = data.jobs;
+    if (!Array.isArray(data.egresos)) throw Error('Actualizá el despliegue de Apps Script para sincronizar egresos.');
+    egresos = data.egresos;
+    finElemento('estado').textContent = '';
+  } catch (error) {
+    finElemento('estado').textContent = 'Balance sin confirmar. Mostrando los últimos datos disponibles. ' + error.message;
+  } finally {
+    finOcupado = false;
+    updateDashboard();
+    renderJobs();
+    renderFinanzas();
+  }
+}
+
+function reiniciarEgreso() {
+  egresoEditado = '';
+  egresoNuevo = '';
+  const form = finElemento('form');
+  form.reset();
+  form.elements.fecha.value = hoyFin();
+  finElemento('guardar').textContent = 'Guardar egreso';
+  finElemento('cancelar').hidden = true;
+}
+
+function editarEgreso(id) {
+  const egreso = egresos.find(g => g.id === id);
+  if (!egreso || finOcupado) return;
+  const form = finElemento('form');
+  egresoEditado = id;
+  for (const campo of ['fecha', 'categoria', 'importe', 'proveedor', 'medio', 'comprobante']) {
+    form.elements[campo].value = egreso[campo];
+  }
+  finElemento('guardar').textContent = 'Guardar cambios';
+  finElemento('cancelar').hidden = false;
+  form.elements.fecha.focus();
+}
+
+async function guardarEgreso(event) {
+  event.preventDefault();
+  if (finOcupado) return;
+  const form = event.currentTarget;
+  const datos = Object.fromEntries(new FormData(form));
+  datos.proveedor = datos.proveedor.trim();
+  if (!datos.proveedor) {
+    finElemento('estado').textContent = 'Ingresá el proveedor.';
+    return;
+  }
+  if (!egresoEditado && !egresoNuevo) egresoNuevo = crypto.randomUUID();
+  const id = egresoEditado || egresoNuevo;
+  const guardado = await aplicarEgreso({ ...datos, importe: Number(datos.importe), id,
+    action: 'saveEgreso', edicion: Boolean(egresoEditado) });
+  if (guardado) {
+    finElemento('mes').value = datos.fecha.slice(0, 7);
+    reiniciarEgreso();
+    renderFinanzas();
+  }
+}
+
+async function aplicarEgreso(datos) {
+  if (finOcupado) return false;
+  finOcupado = true;
+  finElemento('guardar').disabled = true;
+  finElemento('cancelar').disabled = true;
+  const borrar = datos.action === 'deleteEgreso';
+  try {
+    const resultado = config.scriptUrl ? await peticionFinanzas(datos) : {egreso: datos};
+    if (config.scriptUrl && !borrar && !resultado.egreso) throw Error('El servidor no confirmó el egreso');
+    egresos = egresos.filter(g => g.id !== datos.id);
+    if (!borrar) egresos.push(resultado.egreso);
+    guardarCacheLocal();
+    finElemento('estado').textContent = borrar ? 'Egreso eliminado.' : 'Egreso guardado.';
+    renderFinanzas();
+    return true;
+  } catch (error) {
+    finElemento('estado').textContent = 'No se confirmó el cambio. ' + error.message;
+    return false;
+  } finally {
+    finOcupado = false;
+    finElemento('guardar').disabled = false;
+    finElemento('cancelar').disabled = false;
+  }
+}
+
+finElemento('egresos').addEventListener('click', async event => {
+  const {editar, borrar} = event.target.dataset;
+  if (finOcupado) return;
+  if (editar) editarEgreso(editar);
+  if (borrar && confirm('¿Eliminar este egreso?')) {
+    if (await aplicarEgreso({action: 'deleteEgreso', id: borrar}) && egresoEditado === borrar) reiniciarEgreso();
+  }
+});
+
 // ─── Cambiar estado de pago (idx = índice real en allJobs) ───
+const cobrosEnCurso = new WeakSet();
+
+function fechasCobroLocal(anterior, actual) {
+  const hoy = hoyFin();
+  const antes = importesTrabajo(anterior);
+  const despues = importesTrabajo(actual);
+  return {
+    fechaAnticipo: despues.anticipo ? (actual.fechaAnticipo || (antes.anticipo ? anterior.fechaAnticipo || anterior.fecha : hoy)) : '',
+    fechaSaldo: actual.pago === 'Pagado'
+      ? (actual.fechaSaldo || (anterior.pago === 'Pagado' ? anterior.fechaSaldo || anterior.fecha : hoy)) : ''
+  };
+}
+
 async function cambiarPago(idx, nuevoPago) {
   const job = allJobs[idx];
-  if (!job) return;
-
-  job.pago = nuevoPago;
-
-  updateDashboard();
-  renderJobs();
-  toast('💵', `Trabajo marcado como "${nuevoPago}"`);
-
-  if (config.scriptUrl) {
-    fetch(config.scriptUrl, {
-      method: 'POST', mode: 'no-cors',
-      headers: { 'Content-Type': 'text/plain' },
-      body: JSON.stringify({ action: 'updatePago', fecha: job.fecha, cliente: job.cliente, stl: job.stl, pago: nuevoPago, rowIdx: idx + 2 })
-    }).catch(()=>{});
+  if (!job || cobrosEnCurso.has(job)) return;
+  cobrosEnCurso.add(job);
+  try {
+    const fechas = config.scriptUrl
+      ? await peticionFinanzas({action: 'updatePago', fecha: job.fecha, cliente: job.cliente, stl: job.stl, pago: nuevoPago, rowIdx: idx + 2})
+      : fechasCobroLocal(job, {...job, pago: nuevoPago});
+    Object.assign(job, {pago: nuevoPago, fechaSaldo: fechas.fechaSaldo, fechaAnticipo: fechas.fechaAnticipo});
+    updateDashboard();
+    renderJobs();
+    if (finElemento('mes').value) renderFinanzas();
+    toast('💵', 'Pago actualizado');
+  } catch (error) {
+    toast('⚠️', 'No se confirmó el pago. ' + error.message);
+  } finally {
+    cobrosEnCurso.delete(job);
   }
 }
 
@@ -1891,7 +2215,10 @@ function updateDashboard() {
   animateValue(document.getElementById('stat-imprimiendo'), jobs.filter(j => j.estado === 'Imprimiendo').length, 600);
   
   const total    = jobs.reduce((s,j) => s + (parseFloat(j.precio)||0), 0);
-  const cobrado  = jobs.filter(j => j.pago === 'Pagado').reduce((s,j) => s + (parseFloat(j.precio)||0), 0);
+  const cobrado  = jobs.reduce((s, j) => {
+    const {anticipo, saldo} = importesTrabajo(j);
+    return s + anticipo + saldo;
+  }, 0) / 100;
   const porCobrar= total - cobrado;
   
   animateValue(document.getElementById('stat-facturado'), total, 800, '$');
@@ -1961,7 +2288,7 @@ function updateDashboard() {
 let quickQuoteValue = 0;
 let dashProductoSeleccionado = null;
 
-function calcQuickQuote() {
+function calcQuickQuote(actualizar = true) {
   if (dashProductoSeleccionado) return; // el precio ya se calcula por catálogo
   const gramos = parseFloat(document.getElementById('dash-gramos').value) || 0;
   const horas  = parseFloat(document.getElementById('dash-horas').value) || 0;
@@ -1979,11 +2306,13 @@ function calcQuickQuote() {
   const costoEnergia   = getEnergyCost(mi, horas);
   const costoBase      = costoFilamento + costoAmort + costoEnergia;
 
+  if (!actualizar) return costoBase;
   // Asumimos margen de 100% por defecto para quick add
   const margen = costoBase * 1.0;
   quickQuoteValue = costoBase + margen;
 
   document.getElementById('dash-precio-preview').value = Math.round(quickQuoteValue);
+  return costoBase;
 }
 
 // Modal: elegir producto del catálogo para la Venta Rápida del Dashboard
@@ -2110,6 +2439,7 @@ async function saveQuickJob() {
     pago: 'Pendiente',
     consumibles,
     margen: productoVendido ? 'Catálogo' : '100%',
+    costoProduccion: productoVendido ? costoBaseCatalogo(productoVendido) * cantidad : calcQuickQuote(false),
     precio: precio.toFixed(2),
     gramos: gramos,
     horas: horas,
@@ -2878,6 +3208,8 @@ function guardarVentaDirecta() {
     maquina: 'Venta Directa',
     estado: document.getElementById('vd-estado')?.value || 'Pendiente',
     pago: pago,
+    costoProduccion: itemSel ? costoBaseCatalogo(itemSel) * cantidad : '',
+    fechaAnticipo: adelanto > 0 ? fechaStr : '',
     consumibles: (itemSel?.consumibles || []).map(c => c.nombre + ' $' + Math.round(c.precio)).join(' | ') + ((itemSel?.consumibles?.length && cantidad > 1) ? ` (x${cantidad} c/u)` : ''),
     margen: 'Trabajo Especial',
     precio: precio.toFixed(2),
@@ -3912,6 +4244,7 @@ async function saveJob() {
     })(),
     consumibles: trabajoConsumibles.map(c => c.nombre + ' $' + Math.round(c.precio)).join(' | ') + (trabajoConsumibles.length && q.cantidad > 1 ? ` (x${q.cantidad} c/u)` : ''),
     margen: margenMode === 'pct' ? (document.getElementById('q-margen').value + '%') : ('$' + document.getElementById('q-margen').value),
+    costoProduccion: q.costoFilamento + q.costoAmort + q.costoEnergia + q.costoConsumibles,
     precio: q.total.toFixed(2),
     gramos: q.gramosTotal,
     horas: q.horasTotal,
@@ -3926,6 +4259,7 @@ async function saveJob() {
     observaciones: document.getElementById('q-notas')?.value.trim() || '',
   };
 
+  if (payload.adelanto > 0) payload.fechaAnticipo = payload.fecha;
   const filUsado = document.getElementById('q-filamento-select')?.value;
   const gramosUsados = q.gramosTotal;
   const consumiblesUsados = trabajoConsumibles.map(c => ({ id: c.id, nombre: c.nombre, cantidad: q.cantidad }));
@@ -4330,6 +4664,10 @@ function abrirEditar(idx) {
           <input class="form-input" id="ej-precio" type="number" value="${job.precio||''}">
         </div>
         <div class="form-group">
+          <label class="form-label" for="ej-costo">Costo de producción ($)</label>
+          <input type="number" min="0" step="0.01" class="form-input" id="ej-costo" value="${esc(job.costoProduccion === '' || job.costoProduccion == null ? '' : Number(job.costoProduccion).toFixed(2))}" placeholder="Sin registrar">
+        </div>
+        <div class="form-group">
           <label class="form-label">Estado</label>
           <select class="form-select" id="ej-estado">
             <option value="Pendiente" ${(job.estado||'Pendiente')==='Pendiente'?'selected':''}>⏳ Pendiente</option>
@@ -4352,6 +4690,8 @@ function abrirEditar(idx) {
           <label class="form-label">Adelanto / Seña ($)</label>
           <input class="form-input" id="ej-adelanto" type="number" value="${job.adelanto||''}">
         </div>
+        <div class="form-group"><label class="form-label" for="ej-fecha-anticipo">Fecha de seña</label><input type="date" class="form-input" id="ej-fecha-anticipo" value="${diaFin(job.fechaAnticipo || (importesTrabajo(job).anticipo ? job.fecha : ""))}"></div>
+        <div class="form-group"><label class="form-label" for="ej-fecha-saldo">Fecha de saldo</label><input type="date" class="form-input" id="ej-fecha-saldo" value="${diaFin(job.fechaSaldo || (job.pago === "Pagado" ? job.fecha : ""))}"></div>
       </div>
 
       <div class="form-row" style="margin-bottom:14px">
@@ -4407,8 +4747,14 @@ async function guardarEdicion(idx) {
 
   const ejAdelanto = parseFloat(document.getElementById('ej-adelanto').value) || 0;
 
-  allJobs[idx] = {
-    ...allJobs[idx],
+  const costo = document.getElementById('ej-costo');
+  if (!costo.reportValidity()) return;
+  const anterior = allJobs[idx];
+  const trabajo = {
+    ...anterior,
+    costoProduccion: costo.value,
+    fechaAnticipo: document.getElementById('ej-fecha-anticipo').value,
+    fechaSaldo: document.getElementById('ej-fecha-saldo').value,
     fecha:         finalFecha,
     cliente:       document.getElementById('ej-cliente').value.trim(),
     stl:           document.getElementById('ej-stl').value.trim(),
@@ -4431,17 +4777,21 @@ async function guardarEdicion(idx) {
     })(),
   };
 
-  cerrarEditar();
-  updateDashboard();
-  renderJobs();
-  toast('✅', 'Trabajo actualizado');
-
-  if (config.scriptUrl) {
-    fetch(config.scriptUrl, {
-      method: 'POST', mode: 'no-cors',
-      headers: { 'Content-Type': 'text/plain' },
-      body: JSON.stringify({ action: 'editarTrabajo', rowIdx: idx + 2, fechaOrig, clienteOrig, stlOrig, ...allJobs[idx] })
-    }).catch(()=>{});
+  if (cobrosEnCurso.has(anterior)) return;
+  cobrosEnCurso.add(anterior);
+  try {
+    const fechas = config.scriptUrl
+      ? await peticionFinanzas({...trabajo, action: 'editarTrabajo', rowIdx: idx + 2, fechaOrig, clienteOrig, stlOrig})
+      : fechasCobroLocal(anterior, trabajo);
+    allJobs[idx] = {...trabajo, fechaSaldo: fechas.fechaSaldo, fechaAnticipo: fechas.fechaAnticipo};
+    cerrarEditar();
+    updateDashboard();
+    renderJobs();
+    toast('✅', 'Trabajo actualizado');
+  } catch (error) {
+    toast('⚠️', 'No se confirmó la edición. ' + error.message);
+  } finally {
+    cobrosEnCurso.delete(anterior);
   }
 }
 
