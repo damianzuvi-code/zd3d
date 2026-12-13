@@ -56,6 +56,13 @@
   }
 
   /* ─── HEADER / SIDEBAR ─── */
+  #btn-refresh-app {
+    flex: 0 0 auto; min-height: 44px; width: 100%; justify-content: center;
+    padding: 8px 2px; gap: 4px;
+  }
+  @media(max-width:900px) {
+    #btn-refresh-app { flex-direction: column; font-size: 10px; line-height: 1.1; }
+  }
   header {
     z-index: 100;
     background: rgba(10,12,16,0.92);
@@ -537,6 +544,8 @@
       <span class="logo-sub">Soluciones 3D, sin vueltas</span>
     </div>
   </div>
+
+  <button id="btn-refresh-app" type="button" class="btn btn-secondary btn-sm" onclick="location.reload()" title="Recargar todo el gestor"><span aria-hidden="true">↻</span> Actualizar</button>
 
   <nav>
     <button class="nav-btn active" onclick="showSection('dashboard')">
