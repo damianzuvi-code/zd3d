@@ -576,6 +576,9 @@
     <button class="nav-btn" onclick="showSection('biblioteca')">
       <span class="icon">▣</span> Biblioteca 3D
     </button>
+    <button class="nav-btn" onclick="showSection('fotos')">
+      <span class="icon">▧</span> Fotos y publicidad
+    </button>
     <button class="nav-btn" onclick="showSection('promos')">
       <span class="icon">🎁</span> Extras
     </button>
@@ -1414,6 +1417,7 @@
 </section>
 
 <section id="sec-biblioteca" class="section"><div class="page-title">Biblioteca 3D</div><p>Si no carga, actualizá el gestor.</p></section>
+<section id="sec-fotos" class="section"><div class="page-title">Fotos y publicidad</div><p>Si no carga, actualizá el gestor.</p></section>
 </main>
 
 <!-- ──────────── TOAST ──────────── -->
@@ -1811,6 +1815,7 @@ function showSection(name) {
   if (name === 'dashboard') updateDashboard();
   if (name === 'finanzas') cargarFinanzas();
   if (name === 'biblioteca' && typeof window.zdLibraryRender === 'function') window.zdLibraryRender();
+  if (name === 'fotos' && typeof window.zdPhotosRender === 'function') window.zdPhotosRender();
   if (name === 'catalogo') {
     if (!editingCatalogoId && !document.getElementById('cat-item').value) {
       document.getElementById('cat-item').value = getNextCatalogoItem();
@@ -3780,6 +3785,7 @@ function renderCatalogoTab() {
       </div>
       <div style="display:flex;flex-direction:column;gap:6px">
         <button onclick="venderItemCatalogo('${s.id}')" class="btn btn-sm" style="padding:5px 10px;background:linear-gradient(135deg,#10b981,#34d399);color:black;font-weight:700;border:none">🛒 Vender</button>
+        <button data-product="${esc(s.nombre)}" onclick="if(window.zdPhotosForProduct)window.zdPhotosForProduct(this.dataset.product)" class="btn btn-secondary btn-sm" title="Subir fotos de este producto">Fotos</button>
         <button onclick="editarItemCatalogoTab('${s.id}')" class="btn btn-secondary btn-sm" style="padding:4px 8px">✏️</button>
         <button onclick="eliminarItemCatalogoTab('${s.id}')" class="btn btn-secondary btn-sm" style="border-color:var(--danger);color:var(--danger);padding:4px 8px">✕</button>
       </div>
@@ -5297,6 +5303,7 @@ if ('serviceWorker' in navigator) {
   });
 }
 </script>
-<script src="./biblioteca.js?v=2"></script>
+<script src="./biblioteca.js?v=3"></script>
+<script src="./fotos.js?v=1"></script>
 </body>
 </html>
