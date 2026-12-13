@@ -573,6 +573,9 @@
     <button class="nav-btn" onclick="showSection('catalogo')">
       <span class="icon">📚</span> Catálogo
     </button>
+    <button class="nav-btn" onclick="showSection('biblioteca')">
+      <span class="icon">▣</span> Biblioteca 3D
+    </button>
     <button class="nav-btn" onclick="showSection('promos')">
       <span class="icon">🎁</span> Extras
     </button>
@@ -1410,6 +1413,7 @@
   </div>
 </section>
 
+<section id="sec-biblioteca" class="section"><div class="page-title">Biblioteca 3D</div><p>Si no carga, actualizá el gestor.</p></section>
 </main>
 
 <!-- ──────────── TOAST ──────────── -->
@@ -1806,6 +1810,7 @@ function showSection(name) {
   if (name === 'maquinas') renderMachinesGrid();
   if (name === 'dashboard') updateDashboard();
   if (name === 'finanzas') cargarFinanzas();
+  if (name === 'biblioteca' && typeof window.zdLibraryRender === 'function') window.zdLibraryRender();
   if (name === 'catalogo') {
     if (!editingCatalogoId && !document.getElementById('cat-item').value) {
       document.getElementById('cat-item').value = getNextCatalogoItem();
@@ -4599,6 +4604,7 @@ function renderJobs() {
       <td>
         <div style="display:flex;gap:6px">
           <button onclick="abrirEditar(${idx})" style="background:rgba(26,159,212,0.1);border:1px solid var(--border-blue);color:var(--blue-bright);border-radius:6px;padding:4px 10px;cursor:pointer;font-size:11px;font-family:'Exo 2',sans-serif">✏ Editar</button>
+          <button onclick="if(window.zdLibraryForJob)window.zdLibraryForJob(${idx})" title="Buscar archivos 3D de este pedido" style="background:rgba(26,159,212,0.1);border:1px solid var(--border-blue);color:var(--blue-bright);border-radius:6px;padding:4px 10px;cursor:pointer;font-size:11px;font-family:'Exo 2',sans-serif">3D</button>
           <button onclick="duplicarTrabajo(${idx})" title="Duplicar este pedido" style="background:rgba(16,185,129,0.1);border:1px solid rgba(16,185,129,0.3);color:var(--success);border-radius:6px;padding:4px 10px;cursor:pointer;font-size:11px;font-family:'Exo 2',sans-serif">⧉ Duplicar</button>
         </div>
       </td>
@@ -5291,5 +5297,6 @@ if ('serviceWorker' in navigator) {
   });
 }
 </script>
+<script src="./biblioteca.js?v=1"></script>
 </body>
 </html>
