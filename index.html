@@ -950,7 +950,7 @@
   <div class="filter-bar">
     <button class="btn btn-secondary btn-sm" onclick="loadJobs()">🔄 Actualizar desde la nube</button>
     <button class="btn btn-secondary btn-sm" onclick="exportarCSV()" title="Descargar todos los trabajos en formato Excel/CSV">⬇ Exportar CSV</button>
-    <button class="btn btn-primary btn-sm" onclick="imprimirComandaA4()" title="Todos los pedidos sin terminar, independientemente de los filtros">🖨 Imprimir comanda A4</button>
+    <button class="btn btn-primary btn-sm" onclick="imprimirComandaA4()" title="Pedidos sin terminar, agrupados por tipo y ordenados por entrega">🖨 Imprimir comanda A4</button>
     <input class="form-input" id="filter-search" placeholder="🔍 Buscar cliente o STL…" style="width:210px;padding:7px 14px;font-size:12px" oninput="renderJobs()">
     <div class="filter-spacer" style="flex:1"></div>
     <span style="font-size:12px;color:var(--text-dim)">Estado:</span>
@@ -1480,6 +1480,16 @@ function actualizarEntregaDefault(id, base, forzar = false) {
   campo.value = entregaISOComanda(base);
   campo.dataset.manual = '';
 }
+function grupoProductoComanda(nombre) {
+  const n = String(nombre || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/^#\d+\s*/, '').trim();
+  if (/\b(jarra|jarras)\b/.test(n)) return 'Jarras';
+  if (/\b(vaso|vasos|chop|chops|chopp|chopps)\b/.test(n)) return 'Vasos y chops';
+  if (/\b(llavero|llaveros)\b/.test(n)) return 'Llaveros';
+  if (/\b(arbol|arboles|arbolito|arbolitos)\b/.test(n) && /\bnavid/.test(n)) return 'Árboles de Navidad';
+  if (/\b(cuadro|cuadros)\b/.test(n)) return 'Cuadros';
+  if (/\b(dummy|muneco|munecos|figura|figuras)\b/.test(n)) return 'Figuras y muñecos';
+  return 'Otros trabajos';
+}
 function imprimirComandaA4() {
   const pedidos = allJobs.filter(j => j.estado !== 'Listo').slice().sort((a,b) =>
     (tsEntrega(a) - tsEntrega(b)) || (prioridadInfo(a.prioridad).orden - prioridadInfo(b.prioridad).orden));
@@ -1488,25 +1498,36 @@ function imprimirComandaA4() {
   if (!ventana) { toast('⚠️', 'Permití las ventanas emergentes para imprimir la comanda'); return; }
   const hoy = new Date(); hoy.setHours(0,0,0,0);
   const fmt = v => (Number.isFinite(Number(v)) ? Number(v) : 0).toLocaleString('es-AR', {style:'currency',currency:'ARS',minimumFractionDigits:0,maximumFractionDigits:2});
-  const filas = pedidos.map((j,i) => {
+  // La primera entrega de cada grupo determina su lugar en la comanda.
+  const grupos = new Map();
+  for (const j of pedidos) {
+    const grupo = grupoProductoComanda(j.stl);
+    if (!grupos.has(grupo)) grupos.set(grupo, []);
+    grupos.get(grupo).push(j);
+  }
+  let numero = 0;
+  const filas = Array.from(grupos, ([grupo, items]) =>
+    '<tr class="grupo"><th colspan="7" scope="rowgroup">'+esc(grupo)+' · '+items.length+' pedido(s)</th></tr>'+
+    items.map(j => {
     const fecha = parseFechaDMY(j.fechaEntrega);
     const vencido = fecha && fecha < hoy;
     const cantidad = String(j.stl || '').match(/\\s*\\(x(\\d+)\\)\\s*$/i);
     const producto = cantidad ? String(j.stl).slice(0,cantidad.index) : j.stl;
-    return '<tr><td class="centro">'+(i+1)+'</td><td>'+esc(j.cliente || 'Sin cliente')+'</td><td><strong>'+esc(producto || 'Sin detalle')+'</strong>'+
+    return '<tr><td class="centro">'+(++numero)+'</td><td>'+esc(j.cliente || 'Sin cliente')+'</td><td><strong>'+esc(producto || 'Sin detalle')+'</strong>'+
       (j.observaciones ? '<div class="notas">'+esc(j.observaciones)+'</div>' : '')+
       '<div class="estado">'+esc(j.estado || 'Pendiente')+' · Prioridad '+esc(j.prioridad || 'Media')+'</div></td>'+
       '<td class="centro">'+(cantidad ? esc(cantidad[1]) : '1')+'</td><td class="precio">'+fmt(j.precio)+'</td><td class="centro">'+
       (fecha ? esc(entregaDMYComanda(fechaISOComanda(fecha))) : 'Sin fecha')+(vencido ? '<div class="vencido">VENCIDO</div>' : '')+
       '</td><td class="centro"><span class="check"></span></td></tr>';
-  }).join('');
+    }).join('')
+  ).join('');
   const total = pedidos.reduce((s,j) => s + (Number(j.precio) || 0), 0);
   ventana.document.open();
   ventana.document.write('<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>ZD3D - Comanda A4</title><style>'+
     '@page{size:A4 portrait;margin:12mm}*{box-sizing:border-box}body{font:11pt Arial,sans-serif;color:#111;margin:0;padding:0}'+
     'header{border-bottom:2px solid #111;padding-bottom:3mm;margin-bottom:5mm}h1{font-size:22pt;margin:0}h2{font-size:15pt;margin:3mm 0 1mm}p{margin:1mm 0}'+
     'table{width:100%;border-collapse:collapse;table-layout:fixed;font-size:9pt}thead{display:table-header-group}tr{break-inside:avoid;page-break-inside:avoid}'+
-    'th,td{border:1px solid #777;padding:2mm;vertical-align:top;overflow-wrap:anywhere}th{background:#eee;text-align:left}'+
+    'th,td{border:1px solid #777;padding:2mm;vertical-align:top;overflow-wrap:anywhere}th{background:#eee;text-align:left}.grupo{break-after:avoid;page-break-after:avoid}.grupo th{background:#ddd;font-size:10pt}'+
     '.centro{text-align:center}.precio{text-align:right}.notas{white-space:pre-wrap;margin-top:2mm;font-size:9pt}.estado{font-size:8pt;margin-top:1mm;color:#444}.vencido{font-weight:bold;font-size:8pt}'+
     '.check{display:inline-block;width:4mm;height:4mm;border:1px solid #111}.total{text-align:right;font-weight:bold;margin-top:4mm;break-inside:avoid}.acciones{padding:12px;background:#eee;margin-bottom:12px}'+
     '@media screen{body{padding:12px;max-width:210mm;margin:auto}}@media print{.acciones{display:none}body{padding:0}}</style></head><body>'+
