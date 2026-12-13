@@ -644,6 +644,9 @@
       <div class="card-title" style="margin-bottom:12px"><span class="dot"></span> Venta Rápida</div>
       <div class="form-group" style="margin-bottom:0">
         <input class="form-input" id="dash-cliente" placeholder="Nombre del Cliente" style="margin-bottom:8px">
+        <label class="form-label">Fecha de entrega (+6 días)</label>
+        <input class="form-input" id="dash-entrega" type="date" style="margin-bottom:8px">
+        <textarea class="form-input" id="dash-notas" rows="2" placeholder="Notas / personalización" style="margin-bottom:8px"></textarea>
 
         <div id="dash-producto-elegido" style="display:none;gap:10px;align-items:center;background:var(--dark-card2);border:1px solid var(--border-blue);border-radius:8px;padding:8px 10px;margin-bottom:8px">
           <div id="dash-producto-img" style="width:40px;height:40px;border-radius:6px;background:var(--dark-bg);display:flex;align-items:center;justify-content:center;overflow:hidden;flex-shrink:0;border:1px solid var(--border);font-size:18px;opacity:.6">📦</div>
@@ -677,7 +680,7 @@
 
     <!-- COL 2: PENDIENTES -->
     <div class="card" style="padding:20px; display:flex; flex-direction:column">
-      <div class="card-title" style="margin-bottom:12px"><span class="dot"></span> Pendientes</div>
+      <div class="card-title" style="margin-bottom:12px"><span class="dot"></span> Pendientes <button class="btn btn-secondary btn-sm" style="margin-left:auto" onclick="imprimirComandaA4()">🖨 Comanda A4</button></div>
       <div id="dash-pending-list" style="flex:1; overflow-y:auto; padding-right:4px; max-height: 250px">
         <div class="empty-state"><div class="empty-icon">📋</div><p>No hay trabajos pendientes</p></div>
       </div>
@@ -755,7 +758,7 @@
       <div class="form-row-3">
         <div class="form-group">
           <label class="form-label">Fecha</label>
-          <input class="form-input" id="q-fecha" type="date">
+          <input class="form-input" id="q-fecha" type="date" onchange="actualizarEntregaDefault('q-entrega', this.value)">
         </div>
         <div class="form-group">
           <label class="form-label">Cliente</label>
@@ -846,7 +849,7 @@
         </div>
         <div class="form-group">
           <label class="form-label">📅 Fecha de Entrega</label>
-          <input class="form-input" id="q-entrega" type="date">
+          <input class="form-input" id="q-entrega" type="date" oninput="this.dataset.manual = this.value ? '1' : ''">
         </div>
         <div class="form-group">
           <label class="form-label">Prioridad</label>
@@ -947,6 +950,7 @@
   <div class="filter-bar">
     <button class="btn btn-secondary btn-sm" onclick="loadJobs()">🔄 Actualizar desde la nube</button>
     <button class="btn btn-secondary btn-sm" onclick="exportarCSV()" title="Descargar todos los trabajos en formato Excel/CSV">⬇ Exportar CSV</button>
+    <button class="btn btn-primary btn-sm" onclick="imprimirComandaA4()" title="Todos los pedidos sin terminar, independientemente de los filtros">🖨 Imprimir comanda A4</button>
     <input class="form-input" id="filter-search" placeholder="🔍 Buscar cliente o STL…" style="width:210px;padding:7px 14px;font-size:12px" oninput="renderJobs()">
     <div class="filter-spacer" style="flex:1"></div>
     <span style="font-size:12px;color:var(--text-dim)">Estado:</span>
@@ -1456,6 +1460,66 @@ function parseFechaDMY(s) {
 // Timestamp para ordenar por entrega (sin fecha va al final)
 const tsEntrega = j => { const d = parseFechaDMY(j.fechaEntrega); return d ? d.getTime() : Infinity; };
 
+
+ // ─── Comanda de producción y fecha predeterminada ───
+function fechaISOComanda(d) {
+  return [d.getFullYear(), String(d.getMonth()+1).padStart(2,'0'), String(d.getDate()).padStart(2,'0')].join('-');
+}
+function entregaISOComanda(base) {
+  const d = base ? parseFechaDMY(base.includes('-') ? base.split('-').reverse().join('/') : base) : null;
+  const fecha = d || new Date();
+  fecha.setDate(fecha.getDate() + 6);
+  return fechaISOComanda(fecha);
+}
+function entregaDMYComanda(iso) {
+  return iso ? iso.split('-').reverse().join('/') : '';
+}
+function actualizarEntregaDefault(id, base, forzar = false) {
+  const campo = document.getElementById(id);
+  if (!campo || (!forzar && campo.dataset.manual === '1')) return;
+  campo.value = entregaISOComanda(base);
+  campo.dataset.manual = '';
+}
+function imprimirComandaA4() {
+  const pedidos = allJobs.filter(j => j.estado !== 'Listo').slice().sort((a,b) =>
+    (tsEntrega(a) - tsEntrega(b)) || (prioridadInfo(a.prioridad).orden - prioridadInfo(b.prioridad).orden));
+  if (!pedidos.length) { toast('📋', 'No hay pedidos pendientes para imprimir'); return; }
+  const ventana = window.open('', '_blank');
+  if (!ventana) { toast('⚠️', 'Permití las ventanas emergentes para imprimir la comanda'); return; }
+  const hoy = new Date(); hoy.setHours(0,0,0,0);
+  const fmt = v => (Number.isFinite(Number(v)) ? Number(v) : 0).toLocaleString('es-AR', {style:'currency',currency:'ARS',minimumFractionDigits:0,maximumFractionDigits:2});
+  const filas = pedidos.map((j,i) => {
+    const fecha = parseFechaDMY(j.fechaEntrega);
+    const vencido = fecha && fecha < hoy;
+    const cantidad = String(j.stl || '').match(/\\s*\\(x(\\d+)\\)\\s*$/i);
+    const producto = cantidad ? String(j.stl).slice(0,cantidad.index) : j.stl;
+    return '<tr><td class="centro">'+(i+1)+'</td><td>'+esc(j.cliente || 'Sin cliente')+'</td><td><strong>'+esc(producto || 'Sin detalle')+'</strong>'+
+      (j.observaciones ? '<div class="notas">'+esc(j.observaciones)+'</div>' : '')+
+      '<div class="estado">'+esc(j.estado || 'Pendiente')+' · Prioridad '+esc(j.prioridad || 'Media')+'</div></td>'+
+      '<td class="centro">'+(cantidad ? esc(cantidad[1]) : '1')+'</td><td class="precio">'+fmt(j.precio)+'</td><td class="centro">'+
+      (fecha ? esc(entregaDMYComanda(fechaISOComanda(fecha))) : 'Sin fecha')+(vencido ? '<div class="vencido">VENCIDO</div>' : '')+
+      '</td><td class="centro"><span class="check"></span></td></tr>';
+  }).join('');
+  const total = pedidos.reduce((s,j) => s + (Number(j.precio) || 0), 0);
+  ventana.document.open();
+  ventana.document.write('<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>ZD3D - Comanda A4</title><style>'+
+    '@page{size:A4 portrait;margin:12mm}*{box-sizing:border-box}body{font:11pt Arial,sans-serif;color:#111;margin:0;padding:0}'+
+    'header{border-bottom:2px solid #111;padding-bottom:3mm;margin-bottom:5mm}h1{font-size:22pt;margin:0}h2{font-size:15pt;margin:3mm 0 1mm}p{margin:1mm 0}'+
+    'table{width:100%;border-collapse:collapse;table-layout:fixed;font-size:9pt}thead{display:table-header-group}tr{break-inside:avoid;page-break-inside:avoid}'+
+    'th,td{border:1px solid #777;padding:2mm;vertical-align:top;overflow-wrap:anywhere}th{background:#eee;text-align:left}'+
+    '.centro{text-align:center}.precio{text-align:right}.notas{white-space:pre-wrap;margin-top:2mm;font-size:9pt}.estado{font-size:8pt;margin-top:1mm;color:#444}.vencido{font-weight:bold;font-size:8pt}'+
+    '.check{display:inline-block;width:4mm;height:4mm;border:1px solid #111}.total{text-align:right;font-weight:bold;margin-top:4mm;break-inside:avoid}.acciones{padding:12px;background:#eee;margin-bottom:12px}'+
+    '@media screen{body{padding:12px;max-width:210mm;margin:auto}}@media print{.acciones{display:none}body{padding:0}}</style></head><body>'+
+    '<div class="acciones"><button onclick="window.print()">Imprimir / Guardar PDF</button></div>'+
+    '<header><h1>ZD3D</h1><p>SOLUCIONES 3D</p><h2>COMANDA DE PRODUCCIÓN</h2><p>Emitida: '+esc(hoy.toLocaleDateString('es-AR'))+' · '+pedidos.length+' pedido(s) sin terminar</p></header>'+
+    '<table><colgroup><col style="width:5%"><col style="width:17%"><col style="width:35%"><col style="width:8%"><col style="width:15%"><col style="width:14%"><col style="width:6%"></colgroup>'+
+    '<thead><tr><th>N°</th><th>Cliente</th><th>Producto / anotaciones</th><th>Cant.</th><th>Precio total</th><th>Entrega</th><th>Listo</th></tr></thead><tbody>'+filas+'</tbody></table>'+
+    '<p class="total">Total de pedidos: '+fmt(total)+'</p></body></html>');
+  ventana.document.close();
+  ventana.focus();
+  ventana.print();
+}
+
 // ─── Interceptor: agrega el token secreto a toda llamada al Apps Script ───
 const _fetch = window.fetch.bind(window);
 window.fetch = (url, opts) => {
@@ -1610,6 +1674,8 @@ async function initApp() {
   const today = new Date();
   const todayStr = `${today.getFullYear()}-${String(today.getMonth()+1).padStart(2,'0')}-${String(today.getDate()).padStart(2,'0')}`;
   if (document.getElementById('q-fecha')) document.getElementById('q-fecha').value = todayStr;
+  actualizarEntregaDefault('q-entrega', todayStr, true);
+  actualizarEntregaDefault('dash-entrega', todayStr, true);
 
   // Poblar selector de año con año actual
   const yearSel = document.getElementById('graf-year');
@@ -2444,6 +2510,8 @@ async function saveQuickJob() {
     gramos: gramos,
     horas: horas,
     adelanto: 0,
+    fechaEntrega: entregaDMYComanda(document.getElementById('dash-entrega')?.value || entregaISOComanda()),
+    observaciones: document.getElementById('dash-notas')?.value.trim() || '',
   };
 
   const finalizarVenta = () => {
@@ -2479,6 +2547,8 @@ async function saveQuickJob() {
 }
 
 function limpiarQuickJob() {
+  actualizarEntregaDefault('dash-entrega', '', true);
+  document.getElementById('dash-notas').value = '';
   document.getElementById('dash-cliente').value = '';
   document.getElementById('dash-stl').value = '';
   document.getElementById('dash-gramos').value = '';
@@ -3059,7 +3129,7 @@ function abrirVentaDirectaModal() {
   modal.className = 'edit-modal-overlay';
   modal.style.zIndex = '9999';
 
-  const todayStr = new Date().toISOString().split('T')[0];
+  const todayStr = fechaISOComanda(new Date());
   
   modal.innerHTML = `
     <div class="edit-modal" style="max-width:450px">
@@ -3070,7 +3140,7 @@ function abrirVentaDirectaModal() {
       <div class="form-row" style="margin-bottom:12px">
         <div class="form-group">
           <label class="form-label">Fecha</label>
-          <input class="form-input" id="vd-fecha" type="date" value="${todayStr}">
+          <input class="form-input" id="vd-fecha" type="date" value="${todayStr}" onchange="actualizarEntregaDefault('vd-entrega', this.value)">
         </div>
         <div class="form-group">
           <label class="form-label">Cliente</label>
@@ -3115,6 +3185,14 @@ function abrirVentaDirectaModal() {
         </div>
       </div>
 
+      <div class="form-group" style="margin-bottom:12px">
+        <label class="form-label">Fecha de entrega (+6 días si está pendiente)</label>
+        <input class="form-input" id="vd-entrega" type="date" value="${entregaISOComanda(todayStr)}" oninput="this.dataset.manual = this.value ? '1' : ''">
+      </div>
+      <div class="form-group" style="margin-bottom:12px">
+        <label class="form-label">Notas / personalización</label>
+        <textarea class="form-input" id="vd-notas" rows="2" placeholder="Ej: Chopp verde, cartel Mamá te amo"></textarea>
+      </div>
       <div class="form-group" style="margin-bottom:20px">
         <label class="form-label">Estado del trabajo</label>
         <select class="form-select" id="vd-estado">
@@ -3198,7 +3276,7 @@ function guardarVentaDirecta() {
   if (adelanto >= precio) pago = 'Pagado';
   else if (adelanto > 0) pago = 'Señado';
 
-  const cantidadTag = (itemSel && cantidad > 1) ? ` (x${cantidad})` : '';
+  const cantidadTag = cantidad > 1 ? ` (x${cantidad})` : '';
 
   const payload = {
     action: 'saveJob',
@@ -3207,6 +3285,8 @@ function guardarVentaDirecta() {
     stl: desc + cantidadTag,
     maquina: 'Venta Directa',
     estado: document.getElementById('vd-estado')?.value || 'Pendiente',
+    fechaEntrega: document.getElementById('vd-estado')?.value === 'Listo' ? '' : entregaDMYComanda(document.getElementById('vd-entrega')?.value || entregaISOComanda(fecha)),
+    observaciones: document.getElementById('vd-notas')?.value.trim() || '',
     pago: pago,
     costoProduccion: itemSel ? costoBaseCatalogo(itemSel) * cantidad : '',
     fechaAnticipo: adelanto > 0 ? fechaStr : '',
@@ -3518,7 +3598,8 @@ function limpiarCotizador() {
   aplicarPLADefault();
   
   document.getElementById('q-adelanto').value = '';
-  if (document.getElementById('q-entrega')) document.getElementById('q-entrega').value = '';
+  document.getElementById('q-fecha').value = fechaISOComanda(new Date());
+  actualizarEntregaDefault('q-entrega', document.getElementById('q-fecha').value, true);
   if (document.getElementById('q-prioridad')) document.getElementById('q-prioridad').value = 'Media';
   if (document.getElementById('q-notas')) document.getElementById('q-notas').value = '';
   trabajoConsumibles = [];
@@ -4251,10 +4332,8 @@ async function saveJob() {
     adelanto: parseFloat(document.getElementById('q-adelanto')?.value) || 0,
     prioridad: document.getElementById('q-prioridad')?.value || 'Media',
     fechaEntrega: (() => {
-      const fe = document.getElementById('q-entrega')?.value;
-      if (!fe) return '';
-      const d = new Date(fe + 'T12:00:00');
-      return `${String(d.getDate()).padStart(2,'0')}/${String(d.getMonth()+1).padStart(2,'0')}/${d.getFullYear()}`;
+      const fe = document.getElementById('q-entrega')?.value || entregaISOComanda(document.getElementById('q-fecha')?.value);
+      return entregaDMYComanda(fe);
     })(),
     observaciones: document.getElementById('q-notas')?.value.trim() || '',
   };
@@ -4558,11 +4637,11 @@ function duplicarTrabajo(idx) {
   const mi = config.machines.findIndex(m => m.name === job.maquina);
   if (mi >= 0) document.getElementById('q-maquina').value = mi;
 
-  // Cliente, notas y prioridad se heredan; fecha y entrega quedan en blanco (es un pedido nuevo)
+  // Cliente, notas y prioridad se heredan; el nuevo pedido tiene fecha de entrega +6 días.
   document.getElementById('q-cliente').value = job.cliente || '';
   document.getElementById('q-notas').value = job.observaciones || '';
   document.getElementById('q-prioridad').value = job.prioridad || 'Media';
-  document.getElementById('q-entrega').value = '';
+  actualizarEntregaDefault('q-entrega', '', true);
   document.getElementById('q-adelanto').value = '';
 
   const today = new Date();
