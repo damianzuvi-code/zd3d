@@ -1505,22 +1505,30 @@ function imprimirComandaA4() {
     if (!grupos.has(grupo)) grupos.set(grupo, []);
     grupos.get(grupo).push(j);
   }
+  const detalle = j => {
+    const nombre = String(j.stl || '');
+    const marca = nombre.match(/\s*\(\s*[x×]\s*(\d+)\s*\)\s*$/i);
+    const n = Number(marca?.[1]);
+    return { cantidad: Number.isSafeInteger(n) && n > 0 ? n : 1, producto: marca ? nombre.slice(0, marca.index) : nombre };
+  };
   let numero = 0;
-  const filas = Array.from(grupos, ([grupo, items]) =>
-    '<tr class="grupo"><th colspan="7" scope="rowgroup">'+esc(grupo)+' · '+items.length+' pedido(s)</th></tr>'+
+  const filas = Array.from(grupos, ([grupo, items]) => {
+    const piezas = items.reduce((s,j) => s + detalle(j).cantidad, 0);
+    return '<tr class="grupo"><th colspan="7" scope="rowgroup">'+esc(grupo)+' · '+piezas+
+      (piezas === 1 ? ' pieza' : ' piezas')+' en '+items.length+(items.length === 1 ? ' pedido' : ' pedidos')+'</th></tr>'+
     items.map(j => {
     const fecha = parseFechaDMY(j.fechaEntrega);
     const vencido = fecha && fecha < hoy;
-    const cantidad = String(j.stl || '').match(/\\s*\\(x(\\d+)\\)\\s*$/i);
-    const producto = cantidad ? String(j.stl).slice(0,cantidad.index) : j.stl;
+    const {cantidad, producto} = detalle(j);
+    const nota = String(j.observaciones || '').trim();
     return '<tr><td class="centro">'+(++numero)+'</td><td>'+esc(j.cliente || 'Sin cliente')+'</td><td><strong>'+esc(producto || 'Sin detalle')+'</strong>'+
-      (j.observaciones ? '<div class="notas">'+esc(j.observaciones)+'</div>' : '')+
+      (nota ? '<div class="notas"><span class="nota-titulo">DETALLE DEL PEDIDO</span><div class="nota-texto">'+esc(nota)+'</div></div>' : '')+
       '<div class="estado">'+esc(j.estado || 'Pendiente')+' · Prioridad '+esc(j.prioridad || 'Media')+'</div></td>'+
-      '<td class="centro">'+(cantidad ? esc(cantidad[1]) : '1')+'</td><td class="precio">'+fmt(j.precio)+'</td><td class="centro">'+
+      '<td class="centro">'+esc(cantidad)+'</td><td class="precio">'+fmt(j.precio)+'</td><td class="centro">'+
       (fecha ? esc(entregaDMYComanda(fechaISOComanda(fecha))) : 'Sin fecha')+(vencido ? '<div class="vencido">VENCIDO</div>' : '')+
       '</td><td class="centro"><span class="check"></span></td></tr>';
-    }).join('')
-  ).join('');
+    }).join('');
+  }).join('');
   const total = pedidos.reduce((s,j) => s + (Number(j.precio) || 0), 0);
   ventana.document.open();
   ventana.document.write('<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>ZD3D - Comanda A4</title><style>'+
@@ -1528,7 +1536,7 @@ function imprimirComandaA4() {
     'header{border-bottom:2px solid #111;padding-bottom:3mm;margin-bottom:5mm}h1{font-size:22pt;margin:0}h2{font-size:15pt;margin:3mm 0 1mm}p{margin:1mm 0}'+
     'table{width:100%;border-collapse:collapse;table-layout:fixed;font-size:9pt}thead{display:table-header-group}tr{break-inside:avoid;page-break-inside:avoid}'+
     'th,td{border:1px solid #777;padding:2mm;vertical-align:top;overflow-wrap:anywhere}th{background:#eee;text-align:left}.grupo{break-after:avoid;page-break-after:avoid}.grupo th{background:#ddd;font-size:10pt}'+
-    '.centro{text-align:center}.precio{text-align:right}.notas{white-space:pre-wrap;margin-top:2mm;font-size:9pt}.estado{font-size:8pt;margin-top:1mm;color:#444}.vencido{font-weight:bold;font-size:8pt}'+
+    '.centro{text-align:center}.precio{text-align:right}.notas{border-left:1mm solid #111;padding:1mm 1.5mm;margin-top:1.5mm;font-size:9pt}.nota-titulo{display:block;font-size:7pt;font-weight:bold}.nota-texto{font-weight:bold;white-space:pre-wrap}.estado{font-size:8pt;margin-top:1mm;color:#444}.vencido{font-weight:bold;font-size:8pt}'+
     '.check{display:inline-block;width:4mm;height:4mm;border:1px solid #111}.total{text-align:right;font-weight:bold;margin-top:4mm;break-inside:avoid}.acciones{padding:12px;background:#eee;margin-bottom:12px}'+
     '@media screen{body{padding:12px;max-width:210mm;margin:auto}}@media print{.acciones{display:none}body{padding:0}}</style></head><body>'+
     '<div class="acciones"><button onclick="window.print()">Imprimir / Guardar PDF</button></div>'+
