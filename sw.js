@@ -1,10 +1,10 @@
-const CACHE_NAME = 'zd3d-cache-v13';
+const CACHE_NAME = 'zd3d-cache-v14';
 const urlsToCache = [
   './index.html',
   './icon.svg',
   './manifest.json',
   './biblioteca.js?v=8',
-  './fotos.js?v=5',
+  './fotos.js?v=6',
   './sincronizacion.js?v=2'
 ];
 
