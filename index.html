@@ -547,6 +547,7 @@
 
   <button id="btn-refresh-app" type="button" class="btn btn-secondary btn-sm" onclick="location.reload()" title="Recargar todo el gestor"><span aria-hidden="true">↻</span> Actualizar</button>
 
+  <div style="display:grid;gap:5px"><button id="zd-sync-button" class="btn btn-secondary btn-sm" onclick="window.zdSyncNow?.()" title="Vincular o sincronizar Google Drive">☁ Sincronizar</button><small id="zd-sync-status" style="font-size:10px;color:var(--silver);overflow-wrap:anywhere">Nube: sin configurar</small></div>
   <nav>
     <button class="nav-btn active" onclick="showSection('dashboard')">
       <span class="icon">⬡</span> Dashboard
@@ -1711,6 +1712,7 @@ window.onload = () => {
 };
 
 async function initApp() {
+  if(window.zdSyncStart)window.zdSyncStart();
   loadConfig();
   renderMachinesGrid();
   loadMachineEdit();
@@ -5303,7 +5305,8 @@ if ('serviceWorker' in navigator) {
   });
 }
 </script>
-<script src="./biblioteca.js?v=4"></script>
-<script src="./fotos.js?v=2"></script>
+<script src="./biblioteca.js?v=5"></script>
+<script src="./fotos.js?v=3"></script>
+<script src="./sincronizacion.js?v=1"></script>
 </body>
 </html>
