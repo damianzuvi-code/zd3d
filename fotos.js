@@ -7,7 +7,7 @@ const norm=v=>String(v??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLo
 const types=new Set(['image/jpeg','image/png','image/webp','image/gif','image/avif','image/heic','image/heif']);
 let dbp,rows=[],urls=[],busy=false,seq=0;
 function db(){return dbp||=new Promise((ok,no)=>{const q=indexedDB.open('zd3d-photo-bank',1);q.onupgradeneeded=()=>q.result.createObjectStore('photos',{keyPath:'id'});q.onsuccess=()=>ok(q.result);q.onerror=()=>no(q.error);});}
-async function tx(mode,fn){const d=await db();return new Promise((ok,no)=>{const t=d.transaction('photos',mode);let q;try{q=fn(t.objectStore('photos'));}catch(e){no(e);return;}t.oncomplete=()=>ok(q?.result);t.onerror=()=>no(t.error);t.onabort=()=>no(t.error);});}
+async function tx(mode,fn){const d=await db();return new Promise((ok,no)=>{const t=d.transaction('photos',mode);let q;try{q=fn(t.objectStore('photos'));}catch(e){no(e);return;}t.oncomplete=()=>{ok(q?.result);if(mode==='readwrite')window.zdSyncSoon?.();};t.onerror=()=>no(t.error);t.onabort=()=>no(t.error);});}
 const status=s=>$('photos-status').textContent=s;
 const uid=()=>globalThis.crypto?.randomUUID?.()||Date.now().toString(36)+Math.random().toString(36).slice(2);
 function fileType(f){if(types.has(f.type))return f.type;return ({jpg:'image/jpeg',jpeg:'image/jpeg',png:'image/png',webp:'image/webp',gif:'image/gif',avif:'image/avif',heic:'image/heic',heif:'image/heif'})[f.name.split('.').pop().toLowerCase()]||'';}
