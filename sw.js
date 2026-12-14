@@ -1,11 +1,22 @@
-const CACHE_NAME = 'zd3d-cache-v16';
+const CACHE_NAME = 'zd3d-cache-v17';
 const urlsToCache = [
   './index.html',
   './icon.svg',
   './manifest.json',
-  './biblioteca.js?v=9',
-  './fotos.js?v=8',
-  './sincronizacion.js?v=2'
+  './biblioteca.js?v=10',
+  './fotos.js?v=9',
+  './sincronizacion.js?v=2',
+  './flashforge.js?v=1',
+  './ff-profiles/template.json',
+  './ff-profiles/filaments.json',
+  './ff-profiles/machine-0.25.json',
+  './ff-profiles/process-0.25.json',
+  './ff-profiles/machine-0.4.json',
+  './ff-profiles/process-0.4.json',
+  './ff-profiles/machine-0.6.json',
+  './ff-profiles/process-0.6.json',
+  './ff-profiles/machine-0.8.json',
+  './ff-profiles/process-0.8.json'
 ];
 
 self.addEventListener('install', event => {
