@@ -1,11 +1,11 @@
-const CACHE_NAME = 'zd3d-cache-v9';
+const CACHE_NAME = 'zd3d-cache-v10';
 const urlsToCache = [
   './index.html',
   './icon.svg',
   './manifest.json',
-  './biblioteca.js?v=5',
+  './biblioteca.js?v=6',
   './fotos.js?v=3',
-  './sincronizacion.js?v=1'
+  './sincronizacion.js?v=2'
 ];
 
 self.addEventListener('install', event => {
