@@ -1,11 +1,12 @@
-const CACHE_NAME = 'zd3d-cache-v17';
+const CACHE_NAME = 'zd3d-cache-v18';
 const urlsToCache = [
   './index.html',
   './icon.svg',
   './manifest.json',
-  './biblioteca.js?v=10',
-  './fotos.js?v=9',
-  './sincronizacion.js?v=2',
+  './movil.js?v=1',
+  './biblioteca.js?v=11',
+  './fotos.js?v=10',
+  './sincronizacion.js?v=3',
   './flashforge.js?v=1',
   './ff-profiles/template.json',
   './ff-profiles/filaments.json',
@@ -32,7 +33,7 @@ self.addEventListener('activate', event => {
   event.waitUntil(
     caches.keys()
       .then(keys => Promise.all(
-        keys.filter(k => k !== CACHE_NAME).map(k => caches.delete(k))
+        keys.filter(k => k.startsWith('zd3d-cache-') && k !== CACHE_NAME).map(k => caches.delete(k))
       ))
       .then(() => self.clients.claim())
   );

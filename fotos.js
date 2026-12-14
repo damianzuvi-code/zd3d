@@ -84,6 +84,7 @@ for(const [id,r] of local){if(!validId(id))continue;const updated=r.updated||r.c
 for(const [id,updated] of Object.entries(deleted)){if(!validId(id)||!Number.isFinite(updated))continue;try{const dir=await folder.getDirectoryHandle(id,{create:true});const m=await photoMeta(dir);if(!m||m.updated<updated)await savePhotoMeta(dir,{id,updated,deleted:true});}catch{errors++;}}
 if(changed){if($('photos-grid'))await reload();if($('fp-dialog')?.open)await fileRender();}return {copied,received,errors};}finally{busy=false;}};
 
-window.zdPhotosRender=()=>{init();render();reload();};
+window.zdMobilePhotos=()=>tx('readonly',s=>s.getAll());
+window.zdPhotosRender=()=>{init();render();reload();window.zdMobilePanel?.($('sec-fotos'));};
 window.zdPhotosForProduct=async name=>{showSection('fotos');$('photos-product').value=String(name||'');$('photos-search').value='';await reload();$('photos-filter').value=String(name||'');render();};
 })();

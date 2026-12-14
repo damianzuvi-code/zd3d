@@ -93,6 +93,7 @@ if(!valid){let f;try{f=await getFile(r,false);}catch{pending++;continue;}entry=e
 if(!existing||r.updated>existing.updated||!valid){const {locations,...meta}=r;await writeMeta(entry,meta);}const loc=sharedLoc(r);r.locations=[...r.locations.filter(l=>l.root!==SHARED_ALIAS),loc];}catch{errors++;}}
 if(!persist())errors++;if($('lib-list'))render();return {copied,received,pending,errors};}finally{busy=false;}};
 
-window.zdLibraryRender=()=>{if(!$('lib-list'))init();else render();};
+window.zdMobileModels=()=>rows.filter(approved).map(r=>({id:r.id,group:groupKey(r),name:String(mainModel(r).name||''),product:String(mainModel(r).product||''),filename:r.filename,printer:String(r.printer||'')}));
+window.zdLibraryRender=()=>{if(!$('lib-list'))init();else render();window.zdMobilePanel?.($('sec-biblioteca'));};
 window.zdLibraryForJob=idx=>{const j=allJobs[idx];if(!j)return;showSection('biblioteca');$('lib-search').value=String(j.stl||'').replace(/^#\d+\s*/,'').replace(/\s*\(x\d+\)$/i,'').trim();$('lib-printer').value='';$('lib-category').value='';$('lib-type').value='';$('lib-verified').checked=false;render();status('Buscando archivos del pedido. Si no aparece, editá la ficha y vinculá el nombre del producto.');};
 })();
