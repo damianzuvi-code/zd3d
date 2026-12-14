@@ -7,7 +7,7 @@ const norm=v=>String(v??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLo
 const types=new Set(['image/jpeg','image/png','image/webp','image/gif','image/avif','image/heic','image/heif']);
 let dbp,rows=[],urls=[],busy=false,seq=0;
 function db(){return dbp||=new Promise((ok,no)=>{const q=indexedDB.open('zd3d-photo-bank',1);q.onupgradeneeded=()=>q.result.createObjectStore('photos',{keyPath:'id'});q.onsuccess=()=>ok(q.result);q.onerror=()=>no(q.error);});}
-async function tx(mode,fn){const d=await db();return new Promise((ok,no)=>{const t=d.transaction('photos',mode);let q;try{q=fn(t.objectStore('photos'));}catch(e){no(e);return;}t.oncomplete=()=>{ok(q?.result);if(mode==='readwrite')window.zdSyncSoon?.();};t.onerror=()=>no(t.error);t.onabort=()=>no(t.error);});}
+async function tx(mode,fn){const d=await db();return new Promise((ok,no)=>{const t=d.transaction('photos',mode);let q;try{q=fn(t.objectStore('photos'));}catch(e){no(e);return;}t.oncomplete=()=>{ok(q?.result);if(mode==='readwrite'){window.zdSyncSoon?.();notifyLibrary();}};t.onerror=()=>no(t.error);t.onabort=()=>no(t.error);});}
 const status=s=>$('photos-status').textContent=s;
 const uid=()=>globalThis.crypto?.randomUUID?.()||Date.now().toString(36)+Math.random().toString(36).slice(2);
 function fileType(f){if(types.has(f.type))return f.type;return ({jpg:'image/jpeg',jpeg:'image/jpeg',png:'image/png',webp:'image/webp',gif:'image/gif',avif:'image/avif',heic:'image/heic',heif:'image/heif'})[f.name.split('.').pop().toLowerCase()]||'';}
@@ -25,6 +25,21 @@ function init(){const sec=$('sec-fotos');if(!sec||$('photos-grid'))return;sec.in
 
 let fileContext=null,fileUrls=[],filePhotos=[],fileSeq=0,fileBusy=false;
 function fileStatus(t){$('fp-status').textContent=t;}
+let photoRefresh;
+function notifyLibrary(){
+ clearTimeout(photoRefresh);
+ photoRefresh=setTimeout(()=>window.dispatchEvent(new Event('zd-photo-change')),150);
+}
+window.zdLibraryCovers=async targets=>{
+ const all=await tx('readonly',s=>s.getAll()).catch(()=>[]);
+ const sorted=all.filter(p=>p.blob?.size).sort((a,b)=>b.created-a.created);
+ return targets.map(c=>{
+  const matches=sorted.filter(p=>fileMatch(p,c));
+  const photos=[...matches.filter(p=>p.fileId),...matches.filter(p=>!p.fileId)];
+  return {blobs:photos.map(p=>p.blob),catalog:catalogImage(c)};
+ });
+};
+window.zdProductCatalogImage=catalogImage;
 function fileMatch(r,c){return r.fileId===(c.groupId||c.id)||(c.memberIds||[c.id]).includes(r.fileId)||(!r.fileId&&norm(r.product)===norm(c.product));}
 
 let slideImages=[],slideIndex=0,slideTimer=null,slidePaused=false;

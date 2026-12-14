@@ -86,6 +86,15 @@ function show(info){
  for(const g of groups.values()){
   const card=document.createElement('article');card.style.cssText='padding:12px;border:1px solid var(--border-blue);border-radius:10px;overflow-wrap:anywhere';
   const title=document.createElement('strong');title.textContent=g.label;card.append(title);
+  const printers=new Set(g.models.map(m=>m.printer).filter(Boolean));
+  for(const printer of printers){
+   const image=window.zdPrinterPhoto?.(printer);
+   if(image){const slot=document.createElement('div');slot.style.marginTop='8px';slot.innerHTML=image;card.append(slot);}
+  }
+  if(!g.photos.length&&g.models.length){
+   const src=window.zdProductCatalogImage?.(g.models[0]);
+   if(src){const img=document.createElement('img');img.alt=g.label;img.loading='lazy';img.referrerPolicy='no-referrer';img.style.cssText='width:100%;max-height:300px;object-fit:contain;display:block;margin:8px 0';img.onerror=()=>img.remove();img.src=src;card.append(img);}
+  }
   for(const p of g.photos){
    const a=document.createElement('a'),img=document.createElement('img');a.href=URL.createObjectURL(p.blob);urls.push(a.href);a.target='_blank';a.rel='noopener';img.src=a.href;img.alt=p.name;img.loading='lazy';img.style.cssText='width:100%;max-height:380px;object-fit:contain;display:block;margin:8px 0';a.append(img);card.append(a);
   }
