@@ -793,7 +793,7 @@
       <div class="form-row" style="margin-bottom:12px">
         <div class="form-group" style="width:100%">
           <label class="form-label" style="display:flex;justify-content:space-between">Archivo STL <a href="#" onclick="showCatalogoPicker();return false;" style="color:var(--warning);text-decoration:none;font-size:11px;font-family:'Exo 2',sans-serif">📚 Ver Catálogo</a></label>
-          <input class="form-input" id="q-stl" placeholder="Nombre del archivo" oninput="cotizacionProducto=null;cotizacionPrecioFijo=0;calcQuote()">
+          <input class="form-input" id="q-stl" placeholder="Nombre del archivo" oninput="quitarPrecioPromo();cotizacionProducto=null;cotizacionPrecioFijo=0;calcQuote()">
         </div>
       </div>
 
@@ -801,6 +801,7 @@
         <div class="form-group">
           <label class="form-label" style="display:flex;align-items:center;justify-content:space-between">Cant. <span style="font-size:9px;font-weight:400">(unid.)</span></label>
           <input class="form-input" id="q-cantidad" type="number" min="1" step="1" placeholder="1" value="1" oninput="calcQuote()">
+          <button type="button" class="btn btn-secondary btn-sm" id="q-quitar-promo" style="display:none" onclick="quitarPrecioPromo(true)">Quitar precio promo</button>
         </div>
         <div class="form-group">
           <label class="form-label">Gramos (g) <span style="font-size:9px;font-weight:400">c/u</span></label>
@@ -1836,6 +1837,7 @@ function showSection(name) {
     // Solo resetear si no hay un trabajo en curso (para no pisar un precio ya cargado)
     const enCurso = document.getElementById('q-stl').value.trim() || document.getElementById('q-gramos').value;
     if (!enCurso) {
+      quitarPrecioPromo();
       cotizacionProducto = null;
       cotizacionPrecioFijo = 0;
       resetEmbalaje('q-embalaje');
@@ -3157,14 +3159,28 @@ function cerrarPickerPromo() {
 }
 
 function usarPromo(nombre, desc, precio) {
+  const importe = Number(precio);
+  if (!Number.isFinite(importe) || importe <= 0) { toast('⚠️', 'La promo no tiene un precio válido'); return; }
+  const cantidadExplicita = /(?:^|[\s(])[x×]\s*([1-9]\d{0,4})\b/i.exec(nombre) ||
+    /\b([1-9]\d{0,4})\s+(?:unidades|llaveros)\b/i.exec(nombre);
+  quitarPrecioPromo();
   cotizacionProducto = null;
   cotizacionPrecioFijo = 0;
   resetEmbalaje('q-embalaje');
+  document.getElementById('q-item').value = '';
   document.getElementById('q-stl').value = nombre + (desc ? ' - ' + desc : '');
   document.getElementById('q-gramos').value = 0;
   document.getElementById('q-horas').value = 0;
   setMargenMode('ars');
-  document.getElementById('q-margen').value = precio;
+  document.getElementById('q-margen').value = '';
+  cotizacionPromo = { total: importe, piezas: cantidadExplicita ? Number(cantidadExplicita[1]) : null };
+  const campoCant = document.getElementById('q-cantidad');
+  campoCant.value = cotizacionPromo.piezas ?? 1;
+  campoCant.readOnly = cotizacionPromo.piezas !== null;
+  document.getElementById('q-margen').readOnly = true;
+  document.getElementById('margen-btn-pct').disabled = true;
+  document.getElementById('margen-btn-ars').disabled = true;
+  document.getElementById('q-quitar-promo').style.display = 'inline-flex';
   trabajoConsumibles = [];
   renderConsumiblesDelTrabajo();
   calcQuote();
@@ -3607,6 +3623,7 @@ function cerrarPickerCatalogo() {
 }
 
 function usarSTL(idOrNombre, gramosOpt, horasOpt) {
+  quitarPrecioPromo();
   let match = bibliotecaSTL.find(s => s.id === idOrNombre);
   cotizacionProducto = match || null;
   cotizacionPrecioFijo = 0;
@@ -3753,6 +3770,7 @@ function seleccionarItemDropdown(itemVal) {
 }
 
 function limpiarCotizador() {
+  quitarPrecioPromo();
   cotizacionProducto = null;
   cotizacionPrecioFijo = 0;
   resetEmbalaje('q-embalaje');
@@ -4357,7 +4375,19 @@ async function aplicarAumentoMasivo() {
 let margenMode = 'pct';
 let cotizacionProducto = null;
 let cotizacionPrecioFijo = 0;
+let cotizacionPromo = null;
+function quitarPrecioPromo(recalcular = false) {
+  if (!cotizacionPromo) return;
+  cotizacionPromo = null;
+  document.getElementById('q-cantidad').readOnly = false;
+  document.getElementById('q-margen').readOnly = false;
+  document.getElementById('margen-btn-pct').disabled = false;
+  document.getElementById('margen-btn-ars').disabled = false;
+  document.getElementById('q-quitar-promo').style.display = 'none';
+  if (recalcular) calcQuote();
+}
 function setMargenMode(mode) {
+  if (cotizacionPromo) return;
   margenMode = mode;
   cotizacionPrecioFijo = 0;
   document.getElementById('margen-btn-pct').style.background = mode==='pct' ? 'var(--blue)' : 'rgba(0,0,0,0.3)';
@@ -4376,7 +4406,7 @@ function calcQuote() {
   const margenVal = parseFloat(document.getElementById('q-margen').value) || 0;
   const mi        = parseInt(document.getElementById('q-maquina').value)  || 0;
   const rolloG    = config.rolloG || 1000;
-  const cantidad  = Math.max(1, parseInt(document.getElementById('q-cantidad')?.value) || 1);
+  const cantidad  = cotizacionPromo?.piezas ?? Math.max(1, parseInt(document.getElementById('q-cantidad')?.value) || 1);
 
   // Todo lo de abajo es POR UNIDAD; se multiplica por la cantidad al final.
   const precioPorG         = rollo / rolloG;
@@ -4408,9 +4438,10 @@ function calcQuote() {
   const costoConsumibles = costoConsumiblesUnit * cantidad;
   const embalaje = campoEmbalaje('q-embalaje', cotizacionProducto);
   const costo = (costoBaseUnit + costoConsumiblesUnit) * cantidad + embalaje;
-  const total = cotizacionPrecioFijo > 0 ? cotizacionPrecioFijo * cantidad : costo + margenUnit * cantidad;
-  const margen = cotizacionPrecioFijo > 0 ? total - costo : margenUnit * cantidad;
-  if (cotizacionPrecioFijo > 0) document.getElementById('q-detail-margen').textContent = 'Ganancia al precio fijo';
+  const fijo = cotizacionPromo?.total ?? (cotizacionPrecioFijo > 0 ? cotizacionPrecioFijo * cantidad : null);
+  const total = fijo ?? costo + margenUnit * cantidad;
+  const margen = fijo != null ? total - costo : margenUnit * cantidad;
+  if (fijo != null) document.getElementById('q-detail-margen').textContent = cotizacionPromo ? 'Ganancia al precio de la promo' : 'Ganancia al precio fijo';
   const fmt   = v => '$' + Math.round(v).toLocaleString('es-AR');
 
   document.getElementById('qr-filamento').textContent = fmt(costoFilamento);
@@ -4512,7 +4543,7 @@ async function saveJob() {
       return 'Pendiente';
     })(),
     consumibles: conEmbalajeTrabajo(trabajoConsumibles.map(c => c.nombre + ' $' + Math.round(c.precio)).join(' | ') + (trabajoConsumibles.length && q.cantidad > 1 ? ` (x${q.cantidad} c/u)` : ''), q.embalaje),
-    margen: cotizacionPrecioFijo > 0 ? '$' + (q.margen / q.cantidad).toFixed(2) : (margenMode === 'pct' ? document.getElementById('q-margen').value + '%' : '$' + document.getElementById('q-margen').value),
+    margen: cotizacionPromo ? 'Promo' : cotizacionPrecioFijo > 0 ? '$' + (q.margen / q.cantidad).toFixed(2) : (margenMode === 'pct' ? document.getElementById('q-margen').value + '%' : '$' + document.getElementById('q-margen').value),
     costoProduccion: q.costo,
     precio: q.total.toFixed(2),
     gramos: q.gramosTotal,
@@ -4799,6 +4830,7 @@ function duplicarTrabajo(idx) {
   if (match) {
     usarSTL(match.id);
   } else {
+    quitarPrecioPromo();
     cotizacionProducto = null;
     cotizacionPrecioFijo = 0;
     resetEmbalaje('q-embalaje');
