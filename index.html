@@ -5160,26 +5160,28 @@ function exportarCSV() {
 
 // ─── Enviar presupuesto por WhatsApp ───
 function enviarPresupuestoWhatsApp() {
+  if (!embalajeValido('q-embalaje')) return;
   const q = calcQuote();
-  if (!q.total) { toast('⚠️', 'Cargá gramos/horas o un margen para cotizar primero'); return; }
+  if (!(q.total > 0)) { toast('⚠️', 'Cargá el presupuesto antes de compartirlo'); return; }
 
-  const cliente = document.getElementById('q-cliente').value.trim();
-  const stl     = document.getElementById('q-stl').value.trim();
-  const gramos  = parseFloat(document.getElementById('q-gramos').value) || 0;
-  const horas   = parseFloat(document.getElementById('q-horas').value) || 0;
-  const fmt = v => '$' + Math.round(v).toLocaleString('es-AR');
-
-  let msg = `¡Hola${cliente ? ' ' + cliente : ''}! 👋 Te paso el presupuesto de *ZD3D*:\n\n`;
-  msg += `🖨️ *${stl || 'Impresión 3D'}*${q.cantidad > 1 ? ` (x${q.cantidad} unidades)` : ''}\n`;
-  if (gramos > 0) msg += `⚖️ Material: ${gramos}g${q.cantidad > 1 ? ' c/u' : ''}\n`;
-  if (horas > 0)  msg += `⏱️ Tiempo de impresión: ${horas}h${q.cantidad > 1 ? ' c/u' : ''}\n`;
-  if (q.costoConsumibles > 0) msg += `🧰 Extras: ${fmt(q.costoConsumibles)}\n`;
-  msg += `\n💎 *Total: ${fmt(q.total)}*\n`;
-  const adelanto = parseFloat(document.getElementById('q-adelanto')?.value) || 0;
-  if (adelanto > 0) msg += `💵 Seña: ${fmt(adelanto)} — Resto contra entrega: ${fmt(q.total - adelanto)}\n`;
-  msg += `\n_Soluciones 3D, sin vueltas_ ✨`;
-
-  window.open('https://wa.me/?text=' + encodeURIComponent(msg), '_blank');
+  const nombre = document.getElementById('q-cliente').value.trim().split(/\s+/)[0];
+  const cliente = nombre && nombre === nombre.toLocaleUpperCase('es-AR')
+    ? nombre.charAt(0) + nombre.slice(1).toLocaleLowerCase('es-AR') : nombre;
+  const producto = document.getElementById('q-stl').value.trim() || 'Impresión 3D';
+  const fmt = v => '$' + Number(v.toFixed(2)).toLocaleString('es-AR', {minimumFractionDigits:Number.isInteger(Number(v.toFixed(2))) ? 0 : 2, maximumFractionDigits:2});
+  const lineas = [
+    '¡Hola' + (cliente ? ', ' + cliente : '') + '! 👋 Te paso el presupuesto:',
+    '',
+    producto + (q.cantidad > 1 ? ' (' + q.cantidad + ' unidades)' : ''),
+    '',
+    'Total: ' + fmt(q.total)
+  ];
+  const adelanto = Math.min(q.total, Number(document.getElementById('q-adelanto')?.value) || 0);
+  if (adelanto > 0 && adelanto < q.total) {
+    lineas.push('Seña: ' + fmt(adelanto) + ' · Resto contra entrega: ' + fmt(q.total - adelanto));
+  }
+  lineas.push('', 'Si estás de acuerdo, confirmame por acá y arranco con la impresión.', '', 'ZD3D | Soluciones 3D, sin vueltas');
+  window.open('https://wa.me/?text=' + encodeURIComponent(lineas.join('\n')), '_blank');
 }
 
 // ─── Presupuesto en PDF ───
