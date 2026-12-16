@@ -662,6 +662,7 @@
         <input class="form-input" id="dash-cliente" placeholder="Nombre del Cliente" style="margin-bottom:8px">
         <label class="form-label">Fecha de entrega (+6 días)</label>
         <input class="form-input" id="dash-entrega" type="date" style="margin-bottom:8px">
+        <div class="form-group" style="margin-bottom:12px"><label class="form-label" for="dash-embalaje">Embalaje total ($)</label><input class="form-input" id="dash-embalaje" type="number" min="0" step="0.01" inputmode="decimal" placeholder="Usar habitual" oninput="actualizarEmbalajeVenta('dash')"></div>
         <textarea class="form-input" id="dash-notas" rows="2" placeholder="Notas / personalización" style="margin-bottom:8px"></textarea>
 
         <div id="dash-producto-elegido" style="display:none;gap:10px;align-items:center;background:var(--dark-card2);border:1px solid var(--border-blue);border-radius:8px;padding:8px 10px;margin-bottom:8px">
@@ -670,7 +671,7 @@
             <div id="dash-producto-nombre" style="font-size:12px;font-weight:600;color:var(--white);white-space:nowrap;overflow:hidden;text-overflow:ellipsis"></div>
             <div style="font-size:11px;color:var(--text-dim);display:flex;align-items:center;gap:4px">Cant:
               <input class="form-input" id="dash-cantidad" type="number" min="1" step="1" value="1" oninput="actualizarTotalVenta('dash')" style="width:48px;padding:2px 6px;font-size:11px">
-              <label>Precio unitario ($) <input class="form-input" id="dash-unitario" type="number" step="0.01" min="0" style="width:95px" oninput="actualizarTotalVenta('dash')"></label>
+              <label>Precio unitario ($) <input class="form-input" id="dash-unitario" type="number" step="0.01" min="0" style="width:95px" oninput="this.dataset.manual='1';actualizarTotalVenta('dash')"></label>
             </div>
           </div>
           <button onclick="quitarProductoDash()" title="Quitar" style="background:none;border:none;color:var(--danger);cursor:pointer;font-size:14px;flex-shrink:0">✕</button>
@@ -688,7 +689,7 @@
 
         <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; margin-bottom:12px; padding:8px 14px; background:var(--dark-card2); border:1px solid var(--border); border-radius:8px">
           <span style="font-size:12px; color:var(--text-dim); text-transform:uppercase; letter-spacing:1px; font-weight:600; flex-shrink:0">Total Est.:</span>
-          <input id="dash-precio-preview" oninput="if (dashProductoSeleccionado) ajustarUnitarioVenta('dash', this.value)" type="number" style="font-family:'Rajdhani',sans-serif; font-size:22px; font-weight:700; color:var(--success); background:none; border:none; text-align:right; width:100%; outline:none" placeholder="0">
+          <input id="dash-precio-preview" oninput="this.dataset.manual='1';if (dashProductoSeleccionado) ajustarUnitarioVenta('dash', this.value)" type="number" style="font-family:'Rajdhani',sans-serif; font-size:22px; font-weight:700; color:var(--success); background:none; border:none; text-align:right; width:100%; outline:none" placeholder="0">
         </div>
         <button class="btn btn-primary" style="width:100%; justify-content:center; background:linear-gradient(135deg, #10b981, #34d399); color:black" onclick="saveQuickJob()">➕ Registrar Venta</button>
       </div>
@@ -792,7 +793,7 @@
       <div class="form-row" style="margin-bottom:12px">
         <div class="form-group" style="width:100%">
           <label class="form-label" style="display:flex;justify-content:space-between">Archivo STL <a href="#" onclick="showCatalogoPicker();return false;" style="color:var(--warning);text-decoration:none;font-size:11px;font-family:'Exo 2',sans-serif">📚 Ver Catálogo</a></label>
-          <input class="form-input" id="q-stl" placeholder="Nombre del archivo">
+          <input class="form-input" id="q-stl" placeholder="Nombre del archivo" oninput="cotizacionProducto=null;cotizacionPrecioFijo=0;calcQuote()">
         </div>
       </div>
 
@@ -838,12 +839,13 @@
             </span>
           </label>
           <div style="display:flex;gap:8px;align-items:center">
-            <input class="form-input" id="q-margen" type="number" placeholder="100" value="100" oninput="calcQuote()" style="flex:1">
+            <input class="form-input" id="q-margen" type="number" placeholder="100" value="100" oninput="cotizacionPrecioFijo=0;calcQuote()" style="flex:1">
             <span id="margen-preview" style="font-size:12px;color:var(--blue-bright);white-space:nowrap;min-width:64px;text-align:right"></span>
           </div>
         </div>
       </div>
 
+      <div class="form-group" style="margin-bottom:12px"><label class="form-label" for="q-embalaje">Embalaje total del pedido ($)</label><input class="form-input" id="q-embalaje" type="number" min="0" step="0.01" inputmode="decimal" placeholder="Usar habitual" oninput="calcQuote()"><small style="color:var(--text-dim)">Vacío usa el habitual o el del producto. 0 indica sin embalaje.</small></div>
       <!-- CONSUMIBLES -->
       <div style="margin-bottom:4px">
         <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px">
@@ -922,6 +924,7 @@
             </div>
             <div class="breakdown-value" id="qr-margen">$0</div>
           </div>
+          <div class="breakdown-item"><div class="breakdown-label">📦 Embalaje (por pedido)</div><div class="breakdown-value" id="qr-embalaje">$0</div></div>
           <div class="breakdown-item" id="qr-consumibles-row" style="display:none">
             <div>
               <div class="breakdown-label">🧰 Consumibles</div>
@@ -954,6 +957,7 @@
             <input class="form-input" id="cfg-rollo-g" type="number" placeholder="Ej: 1000" oninput="saveConfig();calcQuote()">
           </div>
         </div>
+        <div class="form-group" style="margin-bottom:12px"><label class="form-label" for="cfg-embalaje">Embalaje habitual por pedido ($)</label><input class="form-input" id="cfg-embalaje" type="number" min="0" step="0.01" inputmode="decimal" placeholder="Usar habitual" oninput="if(this.validity.valid){saveConfig();calcQuote();calcCatQuote();actualizarEmbalajeVenta('dash');}"><small style="color:var(--text-dim)">Se guarda en este navegador. No cambia pedidos anteriores.</small></div>
       </div>
     </div>
   </div>
@@ -1099,6 +1103,7 @@
       <div class="form-group">
         <label class="form-label">Monto Final ($)</label>
         <input class="form-input" id="esp-precio" type="number" placeholder="Ej: 15000">
+        <div class="form-group" style="margin-bottom:12px"><label class="form-label" for="esp-embalaje">Embalaje total ($)</label><input class="form-input" id="esp-embalaje" type="number" min="0" step="0.01" inputmode="decimal" placeholder="Usar habitual"></div>
       </div>
       
       <button class="btn btn-primary" style="width:100%;margin-top:8px" onclick="abrirVentaDirectaModal()">
@@ -1269,6 +1274,7 @@
       </div>
     </div>
 
+    <div class="form-group" style="margin-bottom:12px"><label class="form-label" for="cat-embalaje">Embalaje especial del producto ($)</label><input class="form-input" id="cat-embalaje" type="number" min="0" step="0.01" inputmode="decimal" placeholder="Usar habitual" oninput="calcCatQuote()"><small style="color:var(--text-dim)">Vacío usa el habitual. 0 indica sin embalaje.</small></div>
     <!-- Consumibles Catalog -->
     <div style="margin-bottom:12px">
       <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px">
@@ -1284,6 +1290,7 @@
     <!-- Desglose de Costo Base -->
     <div id="cat-costo-desglose" style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px; padding:10px 14px; background:var(--dark-card2); border:1px solid var(--border); border-radius:8px">
       <div style="font-size:11px; color:var(--text-dim)">
+        <div>Embalaje: <span id="cat-desglose-embalaje" style="color:var(--white)">$0</span></div>
         <div>Filamento: <span id="cat-desglose-filamento" style="color:var(--white)">$0</span></div>
         <div>Energía + Amort: <span id="cat-desglose-maq" style="color:var(--white)">$0</span></div>
         <div id="cat-desglose-cons-row" style="display:none">Consumibles: <span id="cat-desglose-cons" style="color:var(--white)">$0</span></div>
@@ -1437,6 +1444,7 @@ let config = {
   scriptUrl: 'https://script.google.com/macros/s/AKfycbw5fjHVL2rPKYuew2EHFPbihTOTHFk3UDH9okHb2eEcKsm3SsEjz1oh_ZGdZw4bWKToVQ/exec',
   kwh: 120,
   rolloG: 1000,
+  embalaje: 0,
   machines: [
     { name: 'Máquina 1', cost: 300000, life: 5000, watts: 350 },
     { name: 'Máquina 2', cost: 250000, life: 5000, watts: 300 }
@@ -1828,13 +1836,17 @@ function showSection(name) {
     // Solo resetear si no hay un trabajo en curso (para no pisar un precio ya cargado)
     const enCurso = document.getElementById('q-stl').value.trim() || document.getElementById('q-gramos').value;
     if (!enCurso) {
+      cotizacionProducto = null;
+      cotizacionPrecioFijo = 0;
+      resetEmbalaje('q-embalaje');
       aplicarPLADefault();
       trabajoConsumibles = [];
       renderConsumiblesDelTrabajo();
     }
     calcQuote();
   }
-  if (name === 'promos') { 
+  if (name === 'promos') {
+    campoEmbalaje('esp-embalaje');
     if (typeof renderPromosTab === 'function') renderPromosTab();
     const today = new Date();
     const todayStr = `${today.getFullYear()}-${String(today.getMonth()+1).padStart(2,'0')}-${String(today.getDate()).padStart(2,'0')}`;
@@ -1855,6 +1867,8 @@ function saveConfig() {
   if (tokenInput) config.token = tokenInput.value.trim();
   const waInput = document.getElementById('cfg-whatsapp');
   if (waInput) config.whatsapp = waInput.value.replace(/\D/g, '');
+  const input = document.getElementById('cfg-embalaje');
+  if (input?.validity.valid) config.embalaje = montoEmbalaje(input.value) ?? 0;
   localStorage.setItem('zd3d_config', JSON.stringify(config));
 }
 
@@ -1867,10 +1881,69 @@ function loadConfig() {
     localStorage.setItem('zd3d_config', JSON.stringify(config));
   }
   if (document.getElementById('cfg-url')) document.getElementById('cfg-url').value = config.scriptUrl || '';
+  if (document.getElementById('cfg-embalaje')) document.getElementById('cfg-embalaje').value = embalajeHabitual();
   if (document.getElementById('cfg-kwh')) document.getElementById('cfg-kwh').value = config.kwh || 120;
   if (document.getElementById('cfg-rollo-g')) document.getElementById('cfg-rollo-g').value = config.rolloG || 1000;
   if (document.getElementById('cfg-token')) document.getElementById('cfg-token').value = config.token || '';
   if (document.getElementById('cfg-whatsapp')) document.getElementById('cfg-whatsapp').value = config.whatsapp || '';
+}
+
+// ─── Embalaje: importe total por pedido ───
+const EMBALAJE_ITEM_ID = '__zd3d_embalaje_especial_v1';
+function montoEmbalaje(value) {
+  if (value == null || String(value).trim() === '') return null;
+  const n = Number(value);
+  return Number.isFinite(n) && n >= 0 && n <= Number.MAX_SAFE_INTEGER / 100
+    ? Math.round(n * 100) / 100 : null;
+}
+function embalajeHabitual() { return montoEmbalaje(config.embalaje) ?? 0; }
+function embalajeProducto(item) {
+  return montoEmbalaje(item?.consumibles?.find(c => c.id === EMBALAJE_ITEM_ID)?.precio);
+}
+function consumiblesProducto(item) {
+  return (item?.consumibles || []).filter(c => c.id !== EMBALAJE_ITEM_ID);
+}
+function conEmbalajeProducto(consumibles, especial) {
+  // Lista JSON existente; no crear un artículo de inventario ni cambiar el esquema.
+  return especial == null ? [...consumibles] : [
+    ...consumibles, {id: EMBALAJE_ITEM_ID, nombre: 'Embalaje especial', precio: especial}
+  ];
+}
+function campoEmbalaje(id, producto) {
+  const campo = document.getElementById(id);
+  const base = embalajeProducto(producto) ?? embalajeHabitual();
+  if (campo) campo.placeholder = 'Usar $' + base.toLocaleString('es-AR');
+  return montoEmbalaje(campo?.value) ?? base;
+}
+function resetEmbalaje(id, producto) {
+  const campo = document.getElementById(id);
+  if (campo) campo.value = '';
+  campoEmbalaje(id, producto);
+}
+function embalajeValido(id) {
+  const campo = document.getElementById(id);
+  if (!campo || (campo.reportValidity() && (campo.value === '' || montoEmbalaje(campo.value) !== null))) return true;
+  toast('⚠️', 'Ingresá un importe de embalaje válido o dejalo vacío');
+  return false;
+}
+function separarEmbalajeTrabajo(value) {
+  let embalaje = null;
+  const otros = String(value ?? '').split(' | ').filter(p => {
+    const m = /^Embalaje del pedido \$([0-9]+(?:\.[0-9]{1,2})?)$/.exec(p);
+    if (!m) return true;
+    embalaje = montoEmbalaje(m[1]);
+    return false;
+  });
+  return {otros: otros.join(' | '), embalaje};
+}
+function conEmbalajeTrabajo(value, embalaje) {
+  return [separarEmbalajeTrabajo(value).otros, embalaje == null ? '' : 'Embalaje del pedido $' + embalaje.toFixed(2)].filter(Boolean).join(' | ');
+}
+function costoSinEmbalaje(job) {
+  if (job.costoProduccion == null || job.costoProduccion === '') return '';
+  const n = Number(job.costoProduccion);
+  if (!Number.isFinite(n)) return '';
+  return Math.max(0, n - (separarEmbalajeTrabajo(job.consumibles).embalaje ?? 0)).toFixed(2);
 }
 
 // ─── Cálculo amortización ───
@@ -2422,10 +2495,11 @@ function calcQuickQuote(actualizar = true) {
   const costoEnergia   = getEnergyCost(mi, horas);
   const costoBase      = costoFilamento + costoAmort + costoEnergia;
 
-  if (!actualizar) return costoBase;
-  // Asumimos margen de 100% por defecto para quick add
+  const embalaje = campoEmbalaje('dash-embalaje');
+  if (!actualizar) return costoBase + embalaje;
+  // Margen habitual del cálculo rápido, sin recargo sobre el embalaje.
   const margen = costoBase * 1.0;
-  quickQuoteValue = costoBase + margen;
+  quickQuoteValue = costoBase + margen + embalaje;
 
   document.getElementById('dash-precio-preview').value = Math.round(quickQuoteValue);
   return costoBase;
@@ -2501,7 +2575,8 @@ function seleccionarProductoDash(id) {
   document.getElementById('dash-producto-img').innerHTML = s.imagen ? `<img src="${s.imagen}" style="width:100%;height:100%;object-fit:cover">` : '📦';
   document.getElementById('dash-cantidad').value = 1;
 
-  document.getElementById('dash-unitario').value = redondearPrecioVenta(precioVentaCatalogo(s));
+  resetEmbalaje('dash-embalaje', s);
+  document.getElementById('dash-unitario').dataset.manual = '';
   actualizarTotalVenta('dash');
   document.getElementById('catalogo-picker-dash-modal')?.remove();
   toast('📚', 'Producto cargado — ajustá cantidad o precio si querés');
@@ -2509,14 +2584,17 @@ function seleccionarProductoDash(id) {
 
 function quitarProductoDash() {
   dashProductoSeleccionado = null;
+  resetEmbalaje('dash-embalaje');
   document.getElementById('dash-producto-elegido').style.display = 'none';
   document.getElementById('dash-libre-fields').style.display = 'block';
   document.getElementById('dash-precio-preview').value = '';
   quickQuoteValue = 0;
+  delete document.getElementById('dash-precio-preview').dataset.manual;
   calcQuickQuote();
 }
 
 async function saveQuickJob() {
+  if (!embalajeValido('dash-embalaje')) return;
   const cliente = document.getElementById('dash-cliente').value.trim();
   if (!cliente) { toast('⚠️', 'Complete el nombre del cliente'); return; }
 
@@ -2524,6 +2602,7 @@ async function saveQuickJob() {
   let cantidad = 1;
   const precio = parseFloat(document.getElementById('dash-precio-preview').value) || 0;
   const productoVendido = dashProductoSeleccionado;
+  const embalaje = campoEmbalaje('dash-embalaje', productoVendido);
 
   if (productoVendido) {
     cantidad = cantidadVenta('dash');
@@ -2531,7 +2610,8 @@ async function saveQuickJob() {
     stl = (productoVendido.item ? '#' + productoVendido.item + ' ' : '') + productoVendido.nombre + (cantidad > 1 ? ` (x${cantidad})` : '');
     gramos = (parseFloat(productoVendido.gramos) || 0) * cantidad;
     horas = (parseFloat(productoVendido.horas) || 0) * cantidad;
-    consumibles = (productoVendido.consumibles || []).map(c => c.nombre + ' $' + Math.round(c.precio)).join(' | ') + ((productoVendido.consumibles?.length && cantidad > 1) ? ` (x${cantidad} c/u)` : '');
+    const extras = consumiblesProducto(productoVendido);
+    consumibles = extras.map(c => c.nombre + ' $' + Math.round(c.precio)).join(' | ') + ((extras.length && cantidad > 1) ? ` (x${cantidad} c/u)` : '');
   } else {
     stl = document.getElementById('dash-stl').value.trim();
     gramos = document.getElementById('dash-gramos').value;
@@ -2553,9 +2633,9 @@ async function saveQuickJob() {
     maquina: config.machines[0]?.name || 'Máquina 1',
     estado: 'Pendiente',
     pago: 'Pendiente',
-    consumibles,
+    consumibles: conEmbalajeTrabajo(consumibles, embalaje),
     margen: productoVendido ? 'Catálogo' : '100%',
-    costoProduccion: productoVendido ? costoBaseCatalogo(productoVendido) * cantidad : calcQuickQuote(false),
+    costoProduccion: productoVendido ? costoBaseCatalogo(productoVendido) * cantidad + embalaje : calcQuickQuote(false),
     precio: precio.toFixed(2),
     gramos: gramos,
     horas: horas,
@@ -2568,7 +2648,7 @@ async function saveQuickJob() {
     allJobs.push(payload);
     if (productoVendido) {
       descontarStockFilamento(productoVendido.materialId, (parseFloat(productoVendido.gramos) || 0) * cantidad);
-      descontarStockConsumibles((productoVendido.consumibles || []).map(c => ({ id: c.id, nombre: c.nombre, cantidad })));
+      descontarStockConsumibles(consumiblesProducto(productoVendido).map(c => ({ id: c.id, nombre: c.nombre, cantidad })));
     }
     updateDashboard();
     renderJobs();
@@ -3077,6 +3157,9 @@ function cerrarPickerPromo() {
 }
 
 function usarPromo(nombre, desc, precio) {
+  cotizacionProducto = null;
+  cotizacionPrecioFijo = 0;
+  resetEmbalaje('q-embalaje');
   document.getElementById('q-stl').value = nombre + (desc ? ' - ' + desc : '');
   document.getElementById('q-gramos').value = 0;
   document.getElementById('q-horas').value = 0;
@@ -3223,7 +3306,7 @@ function abrirVentaDirectaModal() {
       <div class="form-row" style="margin-bottom:12px">
         <div class="form-group">
           <label class="form-label" for="vd-unitario">Precio unitario ($)</label>
-          <input class="form-input" id="vd-unitario" type="number" min="0" step="0.01" oninput="actualizarTotalVenta('vd')">
+          <input class="form-input" id="vd-unitario" type="number" min="0" step="0.01" oninput="this.dataset.manual='1';actualizarTotalVenta('vd')">
         </div>
         <div class="form-group">
           <label class="form-label">Monto Total ($)</label>
@@ -3239,6 +3322,7 @@ function abrirVentaDirectaModal() {
         <label class="form-label">Fecha de entrega (+6 días si está pendiente)</label>
         <input class="form-input" id="vd-entrega" type="date" value="${entregaISOComanda(todayStr)}" oninput="this.dataset.manual = this.value ? '1' : ''">
       </div>
+      <div class="form-group" style="margin-bottom:12px"><label class="form-label" for="vd-embalaje">Embalaje total ($)</label><input class="form-input" id="vd-embalaje" type="number" min="0" step="0.01" inputmode="decimal" placeholder="Usar habitual" oninput="actualizarEmbalajeVenta('vd')"></div>
       <div class="form-group" style="margin-bottom:12px">
         <label class="form-label">Notas / personalización</label>
         <textarea class="form-input" id="vd-notas" rows="2" placeholder="Ej: Chopp verde, cartel Mamá te amo"></textarea>
@@ -3256,6 +3340,7 @@ function abrirVentaDirectaModal() {
   `;
   modal.addEventListener('click', e => { if(e.target===modal) modal.remove(); });
   document.body.appendChild(modal);
+  campoEmbalaje('vd-embalaje');
 }
 
 // Vender un producto del catálogo en un click: abre Venta Rápida con todo cargado
@@ -3275,7 +3360,9 @@ function redondearPrecioVenta(valor) { return Math.round(valor * 100) / 100; }
 function seleccionarItemVentaDirecta() {
   const id = document.getElementById('vd-item').value;
   const s = bibliotecaSTL.find(x => x.id === id);
-  document.getElementById('vd-unitario').value = s ? redondearPrecioVenta(precioVentaCatalogo(s)) : '';
+  resetEmbalaje('vd-embalaje', s);
+  document.getElementById('vd-unitario').value = '';
+  document.getElementById('vd-unitario').dataset.manual = '';
   document.getElementById('vd-cantidad').value = 1;
   document.getElementById('vd-desc').value = s ? (s.item ? '#' + s.item + ' ' : '') + s.nombre : '';
   actualizarTotalVenta('vd');
@@ -3290,14 +3377,33 @@ function cantidadVenta(prefijo) {
 
 function actualizarTotalVenta(prefijo) {
   const cantidad = cantidadVenta(prefijo);
-  const unitario = document.getElementById(prefijo + '-unitario').value;
+  const unitario = document.getElementById(prefijo + '-unitario');
   const campoTotal = prefijo === 'dash' ? 'dash-precio-preview' : 'vd-precio';
-  document.getElementById(campoTotal).value = cantidad && unitario !== ''
-    ? redondearPrecioVenta(Number(unitario) * cantidad)
-    : '';
+  const producto = prefijo === 'dash' ? dashProductoSeleccionado : bibliotecaSTL.find(x => x.id === document.getElementById('vd-item')?.value);
+  const embalaje = campoEmbalaje(prefijo + '-embalaje', producto);
+  if (cantidad && producto && !unitario.dataset.manual) {
+    const total = redondearPrecioVenta(precioVentaCatalogo(producto, cantidad, embalaje));
+    unitario.value = redondearPrecioVenta(total / cantidad);
+    document.getElementById(campoTotal).value = total;
+  } else {
+    document.getElementById(campoTotal).value = cantidad && unitario.value !== ''
+      ? redondearPrecioVenta(Number(unitario.value) * cantidad) : '';
+  }
+}
+
+function actualizarEmbalajeVenta(prefijo) {
+  if (prefijo === 'dash' && !dashProductoSeleccionado) {
+    // Una venta rápida libre conserva el monto que el usuario ya escribió.
+    const total = document.getElementById('dash-precio-preview');
+    if (!total?.dataset.manual) calcQuickQuote();
+    return;
+  }
+  const unitario = document.getElementById(prefijo + '-unitario');
+  if (unitario && !unitario.dataset.manual) actualizarTotalVenta(prefijo);
 }
 
 function ajustarUnitarioVenta(prefijo, total) {
+  document.getElementById(prefijo + '-unitario').dataset.manual = '1';
   const cantidad = cantidadVenta(prefijo);
   document.getElementById(prefijo + '-unitario').value = cantidad && total !== ''
     ? redondearPrecioVenta(Number(total) / cantidad)
@@ -3305,12 +3411,15 @@ function ajustarUnitarioVenta(prefijo, total) {
 }
 
 function guardarVentaDirecta() {
+  if (!embalajeValido('vd-embalaje')) return;
   const fecha = document.getElementById('vd-fecha').value;
   const cliente = document.getElementById('vd-cliente').value.trim();
   const desc = document.getElementById('vd-desc').value.trim();
   const precio = parseFloat(document.getElementById('vd-precio').value) || 0;
   const adelanto = parseFloat(document.getElementById('vd-adelanto').value) || 0;
   const itemSel = bibliotecaSTL.find(x => x.id === document.getElementById('vd-item')?.value);
+  const embalaje = campoEmbalaje('vd-embalaje', itemSel);
+  const extras = consumiblesProducto(itemSel);
   const cantidad = cantidadVenta('vd');
     if (!cantidad) { toast('', 'Ingresá una cantidad entera mayor a cero'); return; }
 
@@ -3338,9 +3447,9 @@ function guardarVentaDirecta() {
     fechaEntrega: document.getElementById('vd-estado')?.value === 'Listo' ? '' : entregaDMYComanda(document.getElementById('vd-entrega')?.value || entregaISOComanda(fecha)),
     observaciones: document.getElementById('vd-notas')?.value.trim() || '',
     pago: pago,
-    costoProduccion: itemSel ? costoBaseCatalogo(itemSel) * cantidad : '',
+    costoProduccion: itemSel ? costoBaseCatalogo(itemSel) * cantidad + embalaje : '',
     fechaAnticipo: adelanto > 0 ? fechaStr : '',
-    consumibles: (itemSel?.consumibles || []).map(c => c.nombre + ' $' + Math.round(c.precio)).join(' | ') + ((itemSel?.consumibles?.length && cantidad > 1) ? ` (x${cantidad} c/u)` : ''),
+    consumibles: conEmbalajeTrabajo(extras.map(c => c.nombre + ' $' + Math.round(c.precio)).join(' | ') + ((extras.length && cantidad > 1) ? ` (x${cantidad} c/u)` : ''), embalaje),
     margen: 'Trabajo Especial',
     precio: precio.toFixed(2),
     gramos: itemSel ? (parseFloat(itemSel.gramos) || 0) * cantidad : 0,
@@ -3354,7 +3463,7 @@ function guardarVentaDirecta() {
     allJobs.push(payload);
     if (itemSel) {
       descontarStockFilamento(itemSel.materialId, (parseFloat(itemSel.gramos) || 0) * cantidad);
-      descontarStockConsumibles((itemSel.consumibles || []).map(c => ({ id: c.id, nombre: c.nombre, cantidad })));
+      descontarStockConsumibles(extras.map(c => ({ id: c.id, nombre: c.nombre, cantidad })));
     }
     updateDashboard();
     renderJobs();
@@ -3372,7 +3481,7 @@ function guardarVentaDirecta() {
     allJobs.push(payload);
     if (itemSel) {
       descontarStockFilamento(itemSel.materialId, (parseFloat(itemSel.gramos) || 0) * cantidad);
-      descontarStockConsumibles((itemSel.consumibles || []).map(c => ({ id: c.id, nombre: c.nombre, cantidad })));
+      descontarStockConsumibles(extras.map(c => ({ id: c.id, nombre: c.nombre, cantidad })));
     }
     updateDashboard();
     renderJobs();
@@ -3383,6 +3492,7 @@ function guardarVentaDirecta() {
 }
 
 function registrarTrabajoEspecial() {
+  if (!embalajeValido('esp-embalaje')) return;
   const fecha = document.getElementById('esp-fecha').value;
   const cliente = document.getElementById('esp-cliente').value.trim();
   const desc = document.getElementById('esp-desc').value.trim();
@@ -3404,7 +3514,7 @@ function registrarTrabajoEspecial() {
     maquina: 'Sin máquina',
     estado: 'Listo',
     pago: 'Pendiente',
-    consumibles: '',
+    consumibles: conEmbalajeTrabajo('', campoEmbalaje('esp-embalaje')),
     margen: 'Trabajo Especial',
     precio: precio.toFixed(2),
     gramos: 0,
@@ -3418,6 +3528,7 @@ function registrarTrabajoEspecial() {
     document.getElementById('esp-cliente').value = '';
     document.getElementById('esp-desc').value = '';
     document.getElementById('esp-precio').value = '';
+    resetEmbalaje('esp-embalaje');
     return;
   }
 
@@ -3434,6 +3545,7 @@ function registrarTrabajoEspecial() {
     document.getElementById('esp-cliente').value = '';
     document.getElementById('esp-desc').value = '';
     document.getElementById('esp-precio').value = '';
+    resetEmbalaje('esp-embalaje');
   }).catch(() => {
     toast('❌', 'Error al guardar');
   });
@@ -3496,6 +3608,9 @@ function cerrarPickerCatalogo() {
 
 function usarSTL(idOrNombre, gramosOpt, horasOpt) {
   let match = bibliotecaSTL.find(s => s.id === idOrNombre);
+  cotizacionProducto = match || null;
+  cotizacionPrecioFijo = 0;
+  resetEmbalaje('q-embalaje', match);
   if (!match) {
     // Fallback for older direct calls
     document.getElementById('q-stl').value = idOrNombre;
@@ -3528,7 +3643,7 @@ function usarSTL(idOrNombre, gramosOpt, horasOpt) {
   }
 
   if (match.consumibles && Array.isArray(match.consumibles)) {
-    trabajoConsumibles = JSON.parse(JSON.stringify(match.consumibles));
+    trabajoConsumibles = JSON.parse(JSON.stringify(consumiblesProducto(match)));
     renderConsumiblesDelTrabajo();
   } else {
     trabajoConsumibles = [];
@@ -3545,7 +3660,8 @@ function usarSTL(idOrNombre, gramosOpt, horasOpt) {
     document.getElementById('q-margen').value = Math.max(0, diff).toFixed(0);
     if (typeof setMargenMode === 'function') setMargenMode('ars');
     
-    calcQuote(); // Recalculate with new margin
+    cotizacionPrecioFijo = precioFijo;
+    calcQuote(); // Display realized margin without changing the fixed price
     toast('⭐', 'Precio fijo aplicado');
   } else if (match.margen !== undefined) {
     if (typeof setMargenMode === 'function') setMargenMode('pct');
@@ -3637,6 +3753,9 @@ function seleccionarItemDropdown(itemVal) {
 }
 
 function limpiarCotizador() {
+  cotizacionProducto = null;
+  cotizacionPrecioFijo = 0;
+  resetEmbalaje('q-embalaje');
   document.getElementById('q-cliente').value = '';
   document.getElementById('q-item').value = '';
   document.getElementById('q-stl').value = '';
@@ -3714,7 +3833,11 @@ function renderTopVentasCatalogo() {
     const unidades  = jobs.length;
     const facturado = jobs.reduce((acc, j) => acc + (parseFloat(j.precio) || 0), 0);
     const costoUnit = costoBaseCatalogo(s);
-    const ganancia  = facturado - (costoUnit * unidades);
+    const ganancia = facturado - jobs.reduce((sum, j) => {
+      const pack = separarEmbalajeTrabajo(j.consumibles).embalaje;
+      const registrado = j.costoProduccion != null && j.costoProduccion !== '';
+      return sum + (pack == null ? costoUnit : registrado ? (Number(j.costoProduccion) || 0) : costoUnit + pack);
+    }, 0);
     return { s, unidades, facturado, ganancia };
   }).filter(x => x.unidades > 0)
     .sort((a, b) => b.unidades - a.unidades)
@@ -3820,7 +3943,8 @@ function editarItemCatalogoTab(id) {
   document.getElementById('cat-margen').value = item.margen !== undefined ? item.margen : '';
   document.getElementById('cat-precio-fijo').value = item.precioFijo || '';
   
-  catConsumibles = item.consumibles ? JSON.parse(JSON.stringify(item.consumibles)) : [];
+  document.getElementById('cat-embalaje').value = embalajeProducto(item) ?? '';
+  catConsumibles = JSON.parse(JSON.stringify(consumiblesProducto(item)));
   renderConsumiblesCatalogo();
   calcCatQuote();
   
@@ -3881,16 +4005,16 @@ function costoBaseCatalogo(s) {
   }
 
   const maqCosto  = getEnergyCost(0, horas) + horas * getAmortHour(0);
-  const consCosto = (s.consumibles || []).reduce((acc, c) => acc + (parseFloat(c.precio) || 0), 0);
+  const consCosto = consumiblesProducto(s).reduce((acc, c) => acc + (parseFloat(c.precio) || 0), 0);
   return filamentoCosto + maqCosto + consCosto;
 }
 
-function precioVentaCatalogo(s) {
+function precioVentaCatalogo(s, cantidad = 1, embalaje = embalajeProducto(s) ?? embalajeHabitual()) {
   const pf = parseFloat(s.precioFijo) || 0;
-  if (pf > 0) return pf;
+  if (pf > 0) return pf * cantidad;
   const costoBase = costoBaseCatalogo(s);
   const margen    = parseFloat(s.margen) || 0;
-  return costoBase * (1 + margen / 100);
+  return costoBase * (1 + margen / 100) * cantidad + embalaje;
 }
 
 function calcCatQuote(origen) {
@@ -3915,7 +4039,9 @@ function calcCatQuote(origen) {
   const maqCosto = energia + amort;
   const consCosto = catConsumibles.reduce((acc, c) => acc + c.precio, 0);
 
-  const costoBase = filamentoCosto + maqCosto + consCosto;
+  const embalaje = campoEmbalaje('cat-embalaje');
+  document.getElementById('cat-desglose-embalaje').textContent = '$' + embalaje.toLocaleString('es-AR');
+  const costoBase = filamentoCosto + maqCosto + consCosto + embalaje;
   let ganancia, total;
   if (precioFijo > 0) {
     total = precioFijo;
@@ -3924,7 +4050,7 @@ function calcCatQuote(origen) {
       ? Number((ganancia / costoBase * 100).toFixed(2))
       : '';
   } else {
-    ganancia = (costoBase * margen) / 100;
+    ganancia = ((costoBase - embalaje) * margen) / 100;
     total = costoBase + ganancia;
   }
   
@@ -3978,6 +4104,8 @@ async function guardarItemCatalogoTab() {
   const materialId = document.getElementById('cat-material').value;
   const margen = parseFloat(document.getElementById('cat-margen').value) || 0;
   const precioFijo = document.getElementById('cat-precio-fijo').value;
+  if (!embalajeValido('cat-embalaje')) return;
+  const especial = montoEmbalaje(document.getElementById('cat-embalaje').value);
   
   if (!nombre) { toast('⚠️', 'Completá el nombre'); return; }
 
@@ -3998,7 +4126,7 @@ async function guardarItemCatalogoTab() {
     id = Date.now()+'';
   }
   
-  const stlObj = { id, item: itemVal, nombre, gramos, horas, imagen, url: urlStl, materialId, margen, precioFijo, consumibles: catConsumibles };
+  const stlObj = { id, item: itemVal, nombre, gramos, horas, imagen, url: urlStl, materialId, margen, precioFijo, consumibles: conEmbalajeProducto(catConsumibles, especial) };
   bibliotecaSTL.push(stlObj);
   
   if (config.scriptUrl) {
@@ -4021,6 +4149,7 @@ async function guardarItemCatalogoTab() {
   document.getElementById('cat-material').value = '';
   document.getElementById('cat-margen').value = '';
   document.getElementById('cat-precio-fijo').value = '';
+  document.getElementById('cat-embalaje').value = '';
   catConsumibles = [];
   renderConsumiblesCatalogo();
   calcCatQuote();
@@ -4226,8 +4355,11 @@ async function aplicarAumentoMasivo() {
 
 // ─── Modo margen ───
 let margenMode = 'pct';
+let cotizacionProducto = null;
+let cotizacionPrecioFijo = 0;
 function setMargenMode(mode) {
   margenMode = mode;
+  cotizacionPrecioFijo = 0;
   document.getElementById('margen-btn-pct').style.background = mode==='pct' ? 'var(--blue)' : 'rgba(0,0,0,0.3)';
   document.getElementById('margen-btn-pct').style.color = mode==='pct' ? 'white' : 'var(--text-dim)';
   document.getElementById('margen-btn-ars').style.background = mode==='ars' ? 'var(--blue)' : 'rgba(0,0,0,0.3)';
@@ -4274,13 +4406,17 @@ function calcQuote() {
   const costoAmort       = costoAmortUnit * cantidad;
   const costoEnergia     = costoEnergiaUnit * cantidad;
   const costoConsumibles = costoConsumiblesUnit * cantidad;
-  const margen           = margenUnit * cantidad;
-  const total            = (costoBaseUnit + margenUnit + costoConsumiblesUnit) * cantidad;
+  const embalaje = campoEmbalaje('q-embalaje', cotizacionProducto);
+  const costo = (costoBaseUnit + costoConsumiblesUnit) * cantidad + embalaje;
+  const total = cotizacionPrecioFijo > 0 ? cotizacionPrecioFijo * cantidad : costo + margenUnit * cantidad;
+  const margen = cotizacionPrecioFijo > 0 ? total - costo : margenUnit * cantidad;
+  if (cotizacionPrecioFijo > 0) document.getElementById('q-detail-margen').textContent = 'Ganancia al precio fijo';
   const fmt   = v => '$' + Math.round(v).toLocaleString('es-AR');
 
   document.getElementById('qr-filamento').textContent = fmt(costoFilamento);
   document.getElementById('qr-amort').textContent     = fmt(costoAmort);
   document.getElementById('qr-energia').textContent   = fmt(costoEnergia);
+  document.getElementById('qr-embalaje').textContent = '$' + embalaje.toLocaleString('es-AR');
   document.getElementById('qr-margen').textContent    = fmt(margen);
   document.getElementById('qr-total').textContent     = fmt(total);
   // data-base: costo POR UNIDAD (lo usa usarSTL para calcular el margen $ de un precio fijo)
@@ -4304,7 +4440,7 @@ function calcQuote() {
     }
   }
 
-  return { costoFilamento, costoAmort, costoEnergia, margen, costoConsumibles, total, precioPorG, cantidad, gramosTotal: gramos * cantidad, horasTotal: horas * cantidad };
+  return { costoFilamento, costoAmort, costoEnergia, margen, costoConsumibles, embalaje, costo, total, precioPorG, cantidad, gramosTotal: gramos * cantidad, horasTotal: horas * cantidad };
 }
 
 // ─── Cambiar estado de trabajo (idx = índice real en allJobs) ───
@@ -4352,6 +4488,7 @@ async function saveJob() {
   if (!cliente || !stl) { toast('⚠️', 'Complete cliente y STL'); return; }
 
   const mi = parseInt(document.getElementById('q-maquina').value);
+  if (!embalajeValido('q-embalaje')) return;
   const q = calcQuote();
 
   const payload = {
@@ -4374,9 +4511,9 @@ async function saveJob() {
       if (ad > 0) return 'Señado';
       return 'Pendiente';
     })(),
-    consumibles: trabajoConsumibles.map(c => c.nombre + ' $' + Math.round(c.precio)).join(' | ') + (trabajoConsumibles.length && q.cantidad > 1 ? ` (x${q.cantidad} c/u)` : ''),
-    margen: margenMode === 'pct' ? (document.getElementById('q-margen').value + '%') : ('$' + document.getElementById('q-margen').value),
-    costoProduccion: q.costoFilamento + q.costoAmort + q.costoEnergia + q.costoConsumibles,
+    consumibles: conEmbalajeTrabajo(trabajoConsumibles.map(c => c.nombre + ' $' + Math.round(c.precio)).join(' | ') + (trabajoConsumibles.length && q.cantidad > 1 ? ` (x${q.cantidad} c/u)` : ''), q.embalaje),
+    margen: cotizacionPrecioFijo > 0 ? '$' + (q.margen / q.cantidad).toFixed(2) : (margenMode === 'pct' ? document.getElementById('q-margen').value + '%' : '$' + document.getElementById('q-margen').value),
+    costoProduccion: q.costo,
     precio: q.total.toFixed(2),
     gramos: q.gramosTotal,
     horas: q.horasTotal,
@@ -4583,12 +4720,14 @@ function renderJobs() {
     const pd = prioridadInfo(j.prioridad);
     const fe = parseFechaDMY(j.fechaEntrega);
     const vencido = fe && fe < hoy && j.estado !== 'Listo';
+    const embalaje = separarEmbalajeTrabajo(j.consumibles).embalaje;
     return `
     <tr>
       <td style="color:var(--text-dim);font-size:12px">${esc(j.fecha) || '–'}</td>
       <td><strong style="color:var(--white)">${esc(j.cliente) || '–'}</strong></td>
       <td style="color:var(--blue-bright)">
         ${esc(j.stl) || '–'}
+        ${embalaje == null ? '' : `<div style="font-size:11px;color:var(--text-dim)">📦 Embalaje: $${embalaje.toLocaleString('es-AR')}</div>`}
         ${j.observaciones ? `<div style="font-size:11px;color:var(--warning);margin-top:2px">📝 ${esc(j.observaciones)}</div>` : ''}
       </td>
       <td><span class="tag">${esc(j.maquina) || '–'}</span></td>
@@ -4660,6 +4799,9 @@ function duplicarTrabajo(idx) {
   if (match) {
     usarSTL(match.id);
   } else {
+    cotizacionProducto = null;
+    cotizacionPrecioFijo = 0;
+    resetEmbalaje('q-embalaje');
     document.getElementById('q-item').value = '';
     document.getElementById('q-stl').value = job.stl || '';
     document.getElementById('q-gramos').value = job.gramos || '';
@@ -4667,7 +4809,7 @@ function duplicarTrabajo(idx) {
 
     // Reconstruir consumibles a partir del texto guardado (ej: "Cadenita $300 | Imán $500")
     trabajoConsumibles = [];
-    (job.consumibles || '').split('|').map(s => s.trim()).filter(Boolean).forEach(txt => {
+    separarEmbalajeTrabajo(job.consumibles).otros.split('|').map(s => s.trim()).filter(Boolean).forEach(txt => {
       const nombre = txt.split('$')[0].trim();
       const c = bibliotecaConsumibles.find(x => x.nombre === nombre);
       if (c) trabajoConsumibles.push({ id: c.id, nombre: c.nombre, precio: c.precio });
@@ -4685,6 +4827,8 @@ function duplicarTrabajo(idx) {
     }
   }
 
+  const embalajeAnterior = separarEmbalajeTrabajo(job.consumibles).embalaje;
+  if (embalajeAnterior !== null) document.getElementById('q-embalaje').value = embalajeAnterior;
   // Máquina (si coincide con alguna configurada)
   const mi = config.machines.findIndex(m => m.name === job.maquina);
   if (mi >= 0) document.getElementById('q-maquina').value = mi;
@@ -4781,7 +4925,7 @@ function abrirEditar(idx) {
       <div class="form-row" style="margin-bottom:14px">
         <div class="form-group">
           <label class="form-label">Consumibles / Extras</label>
-          <input class="form-input" id="ej-consumibles" value="${esc(job.consumibles)}" placeholder="Ej: Vaso, Llavero">
+          <input class="form-input" id="ej-consumibles" value="${esc(separarEmbalajeTrabajo(job.consumibles).otros)}" placeholder="Ej: Vaso, Llavero">
         </div>
         <div class="form-group">
           <label class="form-label">Margen</label>
@@ -4795,8 +4939,12 @@ function abrirEditar(idx) {
           <input class="form-input" id="ej-precio" type="number" value="${job.precio||''}">
         </div>
         <div class="form-group">
-          <label class="form-label" for="ej-costo">Costo de producción ($)</label>
-          <input type="number" min="0" step="0.01" class="form-input" id="ej-costo" value="${esc(job.costoProduccion === '' || job.costoProduccion == null ? '' : Number(job.costoProduccion).toFixed(2))}" placeholder="Sin registrar">
+          <label class="form-label" for="ej-costo">Costo de producción sin embalaje ($)</label>
+          <input type="number" min="0" step="0.01" class="form-input" id="ej-costo" value="${esc(costoSinEmbalaje(job))}" placeholder="Sin registrar">
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="ej-embalaje">Embalaje registrado ($)</label>
+          <input type="number" min="0" step="0.01" inputmode="decimal" class="form-input" id="ej-embalaje" value="${esc(separarEmbalajeTrabajo(job.consumibles).embalaje ?? '')}" placeholder="Sin registrar">
         </div>
         <div class="form-group">
           <label class="form-label">Estado</label>
@@ -4879,11 +5027,12 @@ async function guardarEdicion(idx) {
   const ejAdelanto = parseFloat(document.getElementById('ej-adelanto').value) || 0;
 
   const costo = document.getElementById('ej-costo');
-  if (!costo.reportValidity()) return;
+  if (!costo.reportValidity() || !embalajeValido('ej-embalaje')) return;
+  const importeEmbalaje = montoEmbalaje(document.getElementById('ej-embalaje').value);
   const anterior = allJobs[idx];
   const trabajo = {
     ...anterior,
-    costoProduccion: costo.value,
+    costoProduccion: costo.value === '' ? '' : (Number(costo.value) + (importeEmbalaje ?? 0)).toFixed(2),
     fechaAnticipo: document.getElementById('ej-fecha-anticipo').value,
     fechaSaldo: document.getElementById('ej-fecha-saldo').value,
     fecha:         finalFecha,
@@ -4896,7 +5045,7 @@ async function guardarEdicion(idx) {
     estado:        document.getElementById('ej-estado').value,
     pago:          document.getElementById('ej-pago').value,
     adelanto:      ejAdelanto,
-    consumibles:   document.getElementById('ej-consumibles').value.trim(),
+    consumibles:   conEmbalajeTrabajo(document.getElementById('ej-consumibles').value.trim(), importeEmbalaje),
     margen:        document.getElementById('ej-margen').value.trim(),
     observaciones: document.getElementById('ej-obs').value.trim(),
     prioridad:     document.getElementById('ej-prioridad').value,
